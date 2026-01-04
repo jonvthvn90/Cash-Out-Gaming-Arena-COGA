@@ -6,6 +6,20 @@ import { users } from "./models/auth";
 
 export * from "./models/auth";
 
+// Users table extension for roles and profiles
+export const usersExtended = pgTable("users_extended", {
+  id: text("id").primaryKey(), // Matches authUsers.id
+  role: text("role").default("player").notNull(), // 'player', 'admin'
+  bio: text("bio"),
+  avatarUrl: text("avatar_url"),
+  twitterHandle: varchar("twitter_handle", { length: 50 }),
+  discordId: varchar("discord_id", { length: 50 }),
+  xp: integer("xp").default(0),
+});
+
+export const insertUserExtendedSchema = createInsertSchema(usersExtended);
+export type UserExtended = typeof usersExtended.$inferSelect;
+
 // Games
 export const games = pgTable("games", {
   id: serial("id").primaryKey(),

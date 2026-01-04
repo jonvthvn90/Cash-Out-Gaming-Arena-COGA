@@ -8,8 +8,9 @@ import {
   insertForumPostSchema,
   insertChatMessageSchema,
   insertBetSchema,
+  insertUserExtendedSchema,
   games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages,
-  users, bets
+  users, bets, UserExtended
 } from './schema';
 
 export const errorSchemas = {
@@ -197,6 +198,31 @@ export const api = {
       input: z.object({ content: z.string() }),
       responses: {
         201: z.custom<typeof chatMessages.$inferSelect>(),
+      },
+    },
+  },
+  users: {
+    getProfile: {
+      method: 'GET' as const,
+      path: '/api/users/:id/profile',
+      responses: {
+        200: z.custom<UserExtended & { username: string }>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    updateProfile: {
+      method: 'PATCH' as const,
+      path: '/api/users/profile',
+      input: insertUserExtendedSchema.omit({ id: true, role: true, xp: true }),
+      responses: {
+        200: z.custom<UserExtended>(),
+      },
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/admin/users',
+      responses: {
+        200: z.array(z.custom<UserExtended & { username: string }>()),
       },
     },
   }

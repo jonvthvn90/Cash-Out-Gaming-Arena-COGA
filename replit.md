@@ -1,7 +1,7 @@
-# Cash Out Gaming - Fullstack Esports Platform
+# Cash Out Gaming Arena - Fullstack Esports Platform
 
 ## Core Design & Theme
-- **Branding**: Renamed to "Cash Out Gaming".
+- **Branding**: Renamed to "Cash Out Gaming Arena".
 - **Theme**: Dark competitive esports aesthetic.
 - **Accents**: Neon green and electric purple.
 - **Vibe**: Professional, high-stakes gaming environment.

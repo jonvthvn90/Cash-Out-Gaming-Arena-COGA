@@ -1,11 +1,10 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or } from "drizzle-orm";
-import { authStorage } from "./replit_integrations/auth/storage";
 
 export interface IStorage {
   // Games
@@ -46,6 +45,12 @@ export interface IStorage {
   // Bets
   createBet(bet: InsertBet): Promise<Bet>;
   getUserBets(userId: string): Promise<Bet[]>;
+
+  // User Profiles & Admin
+  getUserProfile(userId: string): Promise<(UserExtended & { username: string }) | undefined>;
+  updateUserProfile(userId: string, data: Partial<UserExtended>): Promise<UserExtended>;
+  getAllUsers(): Promise<(UserExtended & { username: string })[]>;
+  ensureUserExtended(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -207,6 +212,46 @@ export class DatabaseStorage implements IStorage {
 
   async getUserBets(userId: string): Promise<Bet[]> {
     return await db.select().from(bets).where(eq(bets.userId, userId)).orderBy(desc(bets.createdAt));
+  }
+
+  // User Profiles & Admin
+  async getUserProfile(userId: string): Promise<(UserExtended & { username: string }) | undefined> {
+    const [userExt] = await db.select().from(usersExtended).where(eq(usersExtended.id, userId));
+    const [authUser] = await db.select().from(users).where(eq(users.id, userId));
+    if (!authUser) return undefined;
+    
+    return {
+      ...(userExt || { id: userId, role: 'player', xp: 0 }),
+      username: authUser.username
+    };
+  }
+
+  async updateUserProfile(userId: string, data: Partial<UserExtended>): Promise<UserExtended> {
+    const [updated] = await db.insert(usersExtended)
+      .values({ ...data, id: userId })
+      .onConflictDoUpdate({
+        target: usersExtended.id,
+        set: data
+      })
+      .returning();
+    return updated;
+  }
+
+  async getAllUsers(): Promise<(UserExtended & { username: string })[]> {
+    const allUsers = await db.select().from(users);
+    const profiles = await db.select().from(usersExtended);
+    
+    return allUsers.map(u => ({
+      username: u.username,
+      ...(profiles.find(p => p.id === u.id) || { id: u.id, role: 'player', xp: 0, bio: null, avatarUrl: null, twitterHandle: null, discordId: null })
+    })) as any;
+  }
+
+  async ensureUserExtended(userId: string): Promise<void> {
+    const [existing] = await db.select().from(usersExtended).where(eq(usersExtended.id, userId));
+    if (!existing) {
+      await db.insert(usersExtended).values({ id: userId, role: 'player' });
+    }
   }
 }
 

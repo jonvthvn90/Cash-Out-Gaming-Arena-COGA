@@ -42,7 +42,7 @@ export function Navigation() {
                 <Sword className="w-5 h-5 text-black" />
               </div>
               <span className="font-display font-bold text-xl tracking-wider text-white">
-                FRAG<span className="text-primary">ZONE</span>
+                CASH OUT<span className="text-primary"> ARENA</span>
               </span>
             </Link>
           </div>

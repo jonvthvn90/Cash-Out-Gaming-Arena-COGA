@@ -201,6 +201,29 @@ export async function registerRoutes(
     }
   });
 
+  app.get(api.users.getProfile.path, async (req, res) => {
+    const profile = await storage.getUserProfile(req.params.id);
+    if (!profile) return res.status(404).json({ message: "Profile not found" });
+    res.json(profile);
+  });
+
+  app.patch(api.users.updateProfile.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const input = api.users.updateProfile.input.parse(req.body);
+    const updated = await storage.updateUserProfile(user.claims.sub, input);
+    res.json(updated);
+  });
+
+  app.get(api.users.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.claims.sub);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const users = await storage.getAllUsers();
+    res.json(users);
+  });
+
   await seedDatabase();
 
   return httpServer;
