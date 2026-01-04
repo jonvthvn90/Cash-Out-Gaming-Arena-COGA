@@ -127,14 +127,14 @@ export const api = {
       method: 'GET' as const,
       path: '/api/news',
       responses: {
-        200: z.array(z.custom<typeof news.$inferSelect>()),
+        200: z.array(z.custom<any>()),
       },
     },
     memes: {
       method: 'GET' as const,
       path: '/api/memes',
       responses: {
-        200: z.array(z.custom<typeof news.$inferSelect>()),
+        200: z.array(z.custom<any>()),
       },
     },
   },

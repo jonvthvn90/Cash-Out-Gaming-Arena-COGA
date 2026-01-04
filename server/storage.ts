@@ -222,7 +222,7 @@ export class DatabaseStorage implements IStorage {
     
     return {
       ...(userExt || { id: userId, role: 'player', xp: 0 }),
-      username: authUser.username
+      username: authUser.firstName || authUser.email || 'User'
     };
   }
 
@@ -242,7 +242,7 @@ export class DatabaseStorage implements IStorage {
     const profiles = await db.select().from(usersExtended);
     
     return allUsers.map(u => ({
-      username: u.username,
+      username: u.firstName || u.email || 'User',
       ...(profiles.find(p => p.id === u.id) || { id: u.id, role: 'player', xp: 0, bio: null, avatarUrl: null, twitterHandle: null, discordId: null })
     })) as any;
   }

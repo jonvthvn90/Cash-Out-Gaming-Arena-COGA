@@ -39,7 +39,8 @@ export async function registerRoutes(
       const user = req.user as any;
       const match = await storage.createMatch({
         ...input,
-        player1Id: user.claims.sub,
+        gameId: input.gameId, 
+        player1Id: user.id,
         status: 'open'
       });
       res.status(201).json(match);
@@ -82,7 +83,7 @@ export async function registerRoutes(
 
   app.post(api.tournaments.join.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    await storage.joinTournament(Number(req.params.id), user.claims.sub);
+    await storage.joinTournament(Number(req.params.id), user.id);
     res.json({ success: true });
   });
 
@@ -93,7 +94,7 @@ export async function registerRoutes(
       const input = api.bets.create.input.parse(req.body);
       const bet = await storage.createBet({
         ...input,
-        userId: user.claims.sub
+        userId: user.id
       });
       res.status(201).json(bet);
     } catch (err) {
@@ -106,7 +107,7 @@ export async function registerRoutes(
 
   app.get(api.bets.list.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const bets = await storage.getUserBets(user.claims.sub);
+    const bets = await storage.getUserBets(user.id);
     res.json(bets);
   });
 
@@ -138,8 +139,7 @@ export async function registerRoutes(
       const user = req.user as any;
       const thread = await storage.createForumThread({
         ...input,
-        authorId: user.claims.sub,
-        viewCount: 0
+        authorId: user.id
       });
       res.status(201).json(thread);
     } catch (err) {
@@ -161,7 +161,7 @@ export async function registerRoutes(
       const user = req.user as any;
       const post = await storage.createForumPost({
         ...input,
-        authorId: user.claims.sub
+        authorId: user.id
       });
       res.status(201).json(post);
     } catch (err) {
@@ -190,7 +190,7 @@ export async function registerRoutes(
       const message = await storage.createChatMessage({
         roomId: Number(req.params.roomId),
         content: input.content,
-        userId: user.claims.sub
+        userId: user.id
       });
       res.status(201).json(message);
     } catch (err) {
@@ -210,18 +210,19 @@ export async function registerRoutes(
   app.patch(api.users.updateProfile.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
     const input = api.users.updateProfile.input.parse(req.body);
-    const updated = await storage.updateUserProfile(user.claims.sub, input);
+    const updated = await storage.updateUserProfile(user.id || user.claims.sub, input);
     res.json(updated);
   });
 
   app.get(api.users.list.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const profile = await storage.getUserProfile(user.claims.sub);
+    const userId = user.id || user.claims.sub;
+    const profile = await storage.getUserProfile(userId); 
     if (profile?.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
     }
-    const users = await storage.getAllUsers();
-    res.json(users);
+    const usersList = await storage.getAllUsers();
+    res.json(usersList);
   });
 
   await seedDatabase();

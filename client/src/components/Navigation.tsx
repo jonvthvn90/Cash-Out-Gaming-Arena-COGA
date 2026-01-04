@@ -71,12 +71,12 @@ export function Navigation() {
             {user ? (
               <div className="flex items-center gap-4">
                 <div className="text-right hidden lg:block">
-                  <p className="text-sm font-bold text-white">{user.username}</p>
+                  <p className="text-sm font-bold text-white">{user.firstName || user.email}</p>
                   <p className="text-xs text-primary">$120.50</p>
                 </div>
                 <Avatar className="h-9 w-9 border-2 border-primary/20">
-                  <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
-                  <AvatarFallback>{user.username?.substring(0,2).toUpperCase()}</AvatarFallback>
+                  <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
+                  <AvatarFallback>{(user.firstName || user.email || "U").substring(0,2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <Button variant="ghost" size="icon" onClick={() => logout()}>
                   <LogOut className="w-5 h-5 text-muted-foreground hover:text-destructive transition-colors" />
@@ -123,11 +123,11 @@ export function Navigation() {
                       <div className="space-y-4">
                         <div className="flex items-center px-4">
                           <Avatar className="h-10 w-10 border-2 border-primary">
-                            <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
+                            <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
                             <AvatarFallback>U</AvatarFallback>
                           </Avatar>
                           <div className="ml-3">
-                            <p className="text-sm font-medium text-white">{user.username}</p>
+                            <p className="text-sm font-medium text-white">{user.firstName || user.email}</p>
                             <p className="text-xs text-primary">$120.50 Balance</p>
                           </div>
                         </div>
