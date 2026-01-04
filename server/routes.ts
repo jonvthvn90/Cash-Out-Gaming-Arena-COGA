@@ -1,16 +1,218 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Auth Setup
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Games
+  app.get(api.games.list.path, async (req, res) => {
+    const games = await storage.getGames();
+    res.json(games);
+  });
+
+  app.get(api.games.get.path, async (req, res) => {
+    const game = await storage.getGame(Number(req.params.id));
+    if (!game) return res.status(404).json({ message: "Game not found" });
+    res.json(game);
+  });
+
+  // Matches
+  app.get(api.matches.list.path, async (req, res) => {
+    const matches = await storage.getMatches();
+    res.json(matches);
+  });
+
+  app.post(api.matches.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.matches.create.input.parse(req.body);
+      const user = req.user as any;
+      const match = await storage.createMatch({
+        ...input,
+        player1Id: user.claims.sub,
+        status: 'open'
+      });
+      res.status(201).json(match);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.post(api.matches.join.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    try {
+      const match = await storage.joinMatch(Number(req.params.id), user.claims.sub);
+      if (!match) return res.status(404).json({ message: "Match not found or not open" });
+      res.json(match);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to join match" });
+    }
+  });
+
+  // Tournaments
+  app.get(api.tournaments.list.path, async (req, res) => {
+    const tournaments = await storage.getTournaments();
+    res.json(tournaments);
+  });
+
+  app.get(api.tournaments.get.path, async (req, res) => {
+    const tournament = await storage.getTournament(Number(req.params.id));
+    if (!tournament) return res.status(404).json({ message: "Tournament not found" });
+    res.json(tournament);
+  });
+
+  app.post(api.tournaments.join.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    await storage.joinTournament(Number(req.params.id), user.claims.sub);
+    res.json({ success: true });
+  });
+
+  // News
+  app.get(api.news.list.path, async (req, res) => {
+    const news = await storage.getNews();
+    res.json(news);
+  });
+
+  // Forum
+  app.get(api.forum.categories.path, async (req, res) => {
+    const categories = await storage.getForumCategories();
+    res.json(categories);
+  });
+
+  app.get(api.forum.threads.path, async (req, res) => {
+    const threads = await storage.getForumThreads(req.params.slug);
+    res.json(threads);
+  });
+
+  app.post(api.forum.createThread.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.forum.createThread.input.parse(req.body);
+      const user = req.user as any;
+      const thread = await storage.createForumThread({
+        ...input,
+        authorId: user.claims.sub,
+        viewCount: 0
+      });
+      res.status(201).json(thread);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.forum.posts.path, async (req, res) => {
+    const posts = await storage.getForumPosts(Number(req.params.id));
+    res.json(posts);
+  });
+
+  app.post(api.forum.createPost.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.forum.createPost.input.parse(req.body);
+      const user = req.user as any;
+      const post = await storage.createForumPost({
+        ...input,
+        authorId: user.claims.sub
+      });
+      res.status(201).json(post);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // Chat
+  app.get(api.chat.rooms.path, async (req, res) => {
+    const rooms = await storage.getChatRooms();
+    res.json(rooms);
+  });
+
+  app.get(api.chat.messages.path, async (req, res) => {
+    const messages = await storage.getChatMessages(Number(req.params.roomId));
+    res.json(messages);
+  });
+
+  app.post(api.chat.sendMessage.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.chat.sendMessage.input.parse(req.body);
+      const user = req.user as any;
+      const message = await storage.createChatMessage({
+        roomId: Number(req.params.roomId),
+        content: input.content,
+        userId: user.claims.sub
+      });
+      res.status(201).json(message);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  await seedDatabase();
 
   return httpServer;
 }
+
+async function seedDatabase() {
+  const games = await storage.getGames();
+  if (games.length === 0) {
+    // Seed Games
+    await db.insert(schema.games).values([
+      { name: "Fortnite", imageUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1000", description: "Battle Royale" },
+      { name: "Call of Duty: Warzone", imageUrl: "https://images.unsplash.com/photo-1593305841991-05c29736ce37?auto=format&fit=crop&q=80&w=1000", description: "FPS Action" },
+      { name: "League of Legends", imageUrl: "https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?auto=format&fit=crop&q=80&w=1000", description: "MOBA Strategy" },
+      { name: "Valorant", imageUrl: "https://images.unsplash.com/photo-1624138784181-dc7f5b75e52e?auto=format&fit=crop&q=80&w=1000", description: "Tactical Shooter" }
+    ]);
+
+    // Seed News
+    await storage.createNews({
+      title: "New Season Championship Announced",
+      content: "The biggest tournament of the year is here! Prize pool $1,000,000. Join now.",
+      imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&q=80&w=1000",
+      source: "Esports Daily"
+    });
+    await storage.createNews({
+      title: "Patch Notes 12.5: Meta Shift",
+      content: "Big changes coming to the competitive scene. Read all about the buffs and nerfs.",
+      imageUrl: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000",
+      source: "Game Update"
+    });
+
+    // Seed Tournaments
+    const gameList = await storage.getGames();
+    await db.insert(schema.tournaments).values([
+      { gameId: gameList[0].id, name: "Fortnite Weekly Cup", prizePool: 500, startTime: new Date(Date.now() + 86400000), description: "Weekly solo tournament." },
+      { gameId: gameList[1].id, name: "Warzone Trio Showdown", prizePool: 1500, startTime: new Date(Date.now() + 172800000), description: "Bring your squad." },
+    ]);
+
+    // Seed Forum Categories
+    await db.insert(schema.forumCategories).values([
+      { name: "General Discussion", slug: "general", description: "Talk about anything esports." },
+      { name: "Tournaments", slug: "tournaments", description: "Discuss upcoming and past tournaments." },
+      { name: "Team Recruitment", slug: "recruitment", description: "Find teammates or players." },
+    ]);
+
+    // Seed Chat Rooms
+    await storage.createChatRoom("General Lobby");
+    await storage.createChatRoom("Matchmaking");
+  }
+}
+
+import { db } from "./db";
+import * as schema from "@shared/schema";

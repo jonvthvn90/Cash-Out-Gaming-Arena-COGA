@@ -3,14 +3,24 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Navigation } from "@/components/Navigation";
+import Home from "@/pages/Home";
+import Play from "@/pages/Play";
+import Tournaments from "@/pages/Tournaments";
+import Community from "@/pages/Community";
+import News from "@/pages/News";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Home}/>
+      <Route path="/play" component={Play}/>
+      <Route path="/tournaments" component={Tournaments}/>
+      <Route path="/community" component={Community}/>
+      <Route path="/news" component={News}/>
+      {/* Route for individual news not fully implemented in MVP but placeholder exists */}
+      <Route path="/news/:id" component={News}/>
       <Route component={NotFound} />
     </Switch>
   );
@@ -20,8 +30,11 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <div className="bg-background text-foreground min-h-screen font-body selection:bg-primary/30">
+          <Navigation />
+          <Router />
+        </div>
         <Toaster />
-        <Router />
       </TooltipProvider>
     </QueryClientProvider>
   );
