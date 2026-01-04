@@ -4,6 +4,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { z } from "zod";
+import { db } from "./db";
+import * as schema from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -60,6 +62,12 @@ export async function registerRoutes(
     }
   });
 
+  app.patch(api.matches.updateStream.path, isAuthenticated, async (req, res) => {
+    const input = api.matches.updateStream.input.parse(req.body);
+    const match = await storage.updateMatchStream(Number(req.params.id), input.twitchUrl);
+    res.json(match);
+  });
+
   // Tournaments
   app.get(api.tournaments.list.path, async (req, res) => {
     const tournaments = await storage.getTournaments();
@@ -78,10 +86,39 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
-  // News
+  // Bets
+  app.post(api.bets.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const input = api.bets.create.input.parse(req.body);
+      const bet = await storage.createBet({
+        ...input,
+        userId: user.claims.sub
+      });
+      res.status(201).json(bet);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.bets.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const bets = await storage.getUserBets(user.claims.sub);
+    res.json(bets);
+  });
+
+  // News & Memes
   app.get(api.news.list.path, async (req, res) => {
     const news = await storage.getNews();
     res.json(news);
+  });
+
+  app.get(api.news.memes.path, async (req, res) => {
+    const memes = await storage.getMemes();
+    res.json(memes);
   });
 
   // Forum
@@ -170,8 +207,8 @@ export async function registerRoutes(
 }
 
 async function seedDatabase() {
-  const games = await storage.getGames();
-  if (games.length === 0) {
+  const currentGames = await storage.getGames();
+  if (currentGames.length === 0) {
     // Seed Games
     await db.insert(schema.games).values([
       { name: "Fortnite", imageUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1000", description: "Battle Royale" },
@@ -180,18 +217,21 @@ async function seedDatabase() {
       { name: "Valorant", imageUrl: "https://images.unsplash.com/photo-1624138784181-dc7f5b75e52e?auto=format&fit=crop&q=80&w=1000", description: "Tactical Shooter" }
     ]);
 
-    // Seed News
+    // Seed News & Memes
     await storage.createNews({
       title: "New Season Championship Announced",
       content: "The biggest tournament of the year is here! Prize pool $1,000,000. Join now.",
       imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&q=80&w=1000",
-      source: "Esports Daily"
+      source: "Esports Daily",
+      isMeme: false
     });
+    
     await storage.createNews({
-      title: "Patch Notes 12.5: Meta Shift",
-      content: "Big changes coming to the competitive scene. Read all about the buffs and nerfs.",
-      imageUrl: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000",
-      source: "Game Update"
+      title: "When you miss the headshot",
+      content: "Relatable gaming moment #42",
+      imageUrl: "https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&q=80&w=1000",
+      source: "Meme Central",
+      isMeme: true
     });
 
     // Seed Tournaments
@@ -213,6 +253,3 @@ async function seedDatabase() {
     await storage.createChatRoom("Matchmaking");
   }
 }
-
-import { db } from "./db";
-import * as schema from "@shared/schema";

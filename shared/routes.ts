@@ -7,8 +7,9 @@ import {
   insertForumThreadSchema, 
   insertForumPostSchema,
   insertChatMessageSchema,
+  insertBetSchema,
   games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages,
-  users
+  users, bets
 } from './schema';
 
 export const errorSchemas = {
@@ -68,6 +69,14 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    updateStream: {
+      method: 'PATCH' as const,
+      path: '/api/matches/:id/stream',
+      input: z.object({ twitchUrl: z.string().url() }),
+      responses: {
+        200: z.custom<typeof matches.$inferSelect>(),
+      },
+    },
   },
   tournaments: {
     list: {
@@ -94,10 +103,35 @@ export const api = {
       },
     },
   },
+  bets: {
+    create: {
+      method: 'POST' as const,
+      path: '/api/bets',
+      input: insertBetSchema,
+      responses: {
+        201: z.custom<typeof bets.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/bets',
+      responses: {
+        200: z.array(z.custom<typeof bets.$inferSelect>()),
+      },
+    },
+  },
   news: {
     list: {
       method: 'GET' as const,
       path: '/api/news',
+      responses: {
+        200: z.array(z.custom<typeof news.$inferSelect>()),
+      },
+    },
+    memes: {
+      method: 'GET' as const,
+      path: '/api/memes',
       responses: {
         200: z.array(z.custom<typeof news.$inferSelect>()),
       },

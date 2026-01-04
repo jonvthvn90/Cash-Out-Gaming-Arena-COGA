@@ -1,10 +1,10 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage,
-  type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet,
+  type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or } from "drizzle-orm";
 import { authStorage } from "./replit_integrations/auth/storage";
 
 export interface IStorage {
@@ -17,14 +17,16 @@ export interface IStorage {
   createMatch(match: InsertMatch): Promise<Match>;
   joinMatch(matchId: number, userId: string): Promise<Match>;
   getMatch(id: number): Promise<Match | undefined>;
+  updateMatchStream(id: number, url: string): Promise<Match>;
 
   // Tournaments
   getTournaments(): Promise<(Tournament & { game: Game })[]>;
   getTournament(id: number): Promise<(Tournament & { game: Game }) | undefined>;
   joinTournament(tournamentId: number, userId: string): Promise<void>;
 
-  // News
+  // News & Blog & Memes
   getNews(): Promise<News[]>;
+  getMemes(): Promise<News[]>;
   createNews(item: any): Promise<News>;
 
   // Forum
@@ -40,6 +42,10 @@ export interface IStorage {
   getChatMessages(roomId: number): Promise<(ChatMessage & { user: any })[]>;
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   createChatRoom(name: string): Promise<ChatRoom>;
+
+  // Bets
+  createBet(bet: InsertBet): Promise<Bet>;
+  getUserBets(userId: string): Promise<Bet[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -63,7 +69,6 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: [desc(matches.createdAt)]
     });
-    // Cast the relations to any because Drizzle relations are sometimes tricky with types in this setup
     return result as any;
   }
 
@@ -83,6 +88,11 @@ export class DatabaseStorage implements IStorage {
   async getMatch(id: number): Promise<Match | undefined> {
     const [match] = await db.select().from(matches).where(eq(matches.id, id));
     return match;
+  }
+
+  async updateMatchStream(id: number, url: string): Promise<Match> {
+    const [updated] = await db.update(matches).set({ twitchUrl: url }).where(eq(matches.id, id)).returning();
+    return updated;
   }
 
   // Tournaments
@@ -111,7 +121,11 @@ export class DatabaseStorage implements IStorage {
 
   // News
   async getNews(): Promise<News[]> {
-    return await db.select().from(news).orderBy(desc(news.publishedAt));
+    return await db.select().from(news).where(eq(news.isMeme, false)).orderBy(desc(news.publishedAt));
+  }
+
+  async getMemes(): Promise<News[]> {
+    return await db.select().from(news).where(eq(news.isMeme, true)).orderBy(desc(news.publishedAt));
   }
   
   async createNews(item: any): Promise<News> {
@@ -172,8 +186,6 @@ export class DatabaseStorage implements IStorage {
       orderBy: [desc(chatMessages.createdAt)],
       limit: 50
     });
-    // Reverse to show oldest first in chat UI usually, but standard is newest last.
-    // Let's return as is and frontend can reverse if needed, or we desc.
     return (result as any).reverse(); 
   }
 
@@ -185,6 +197,16 @@ export class DatabaseStorage implements IStorage {
   async createChatRoom(name: string): Promise<ChatRoom> {
     const [room] = await db.insert(chatRooms).values({ name }).returning();
     return room;
+  }
+
+  // Bets
+  async createBet(bet: InsertBet): Promise<Bet> {
+    const [newBet] = await db.insert(bets).values(bet).returning();
+    return newBet;
+  }
+
+  async getUserBets(userId: string): Promise<Bet[]> {
+    return await db.select().from(bets).where(eq(bets.userId, userId)).orderBy(desc(bets.createdAt));
   }
 }
 

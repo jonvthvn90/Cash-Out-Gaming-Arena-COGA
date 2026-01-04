@@ -1,7 +1,7 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { users } from "./models/auth";
 
 export * from "./models/auth";
@@ -18,17 +18,18 @@ export const games = pgTable("games", {
 export const matches = pgTable("matches", {
   id: serial("id").primaryKey(),
   gameId: integer("game_id").notNull(),
-  player1Id: text("player1_id").notNull(), // Links to authUsers.id
-  player2Id: text("player2_id"), // Can be null initially (open match)
+  player1Id: text("player1_id").notNull(), 
+  player2Id: text("player2_id"), 
   wagerAmount: integer("wager_amount").default(0),
   status: text("status").notNull().default("open"), // open, in_progress, completed, disputed
   winnerId: text("winner_id"),
   scorePlayer1: integer("score_player1").default(0),
   scorePlayer2: integer("score_player2").default(0),
+  twitchUrl: text("twitch_url"), // Added for streaming
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const matchesRelations = relations(matches, ({ one }) => ({
+export const matchesRelations = relations(matches, ({ one, many }) => ({
   game: one(games, {
     fields: [matches.gameId],
     references: [games.id],
@@ -41,7 +42,20 @@ export const matchesRelations = relations(matches, ({ one }) => ({
     fields: [matches.player2Id],
     references: [users.id],
   }),
+  bets: many(bets),
 }));
+
+// Bets on matches or tournaments
+export const bets = pgTable("bets", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  matchId: integer("match_id"),
+  tournamentId: integer("tournament_id"),
+  predictedWinnerId: text("predicted_winner_id").notNull(),
+  amount: integer("amount").notNull(),
+  status: text("status").notNull().default("pending"), // pending, won, lost
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Tournaments
 export const tournaments = pgTable("tournaments", {
@@ -51,15 +65,17 @@ export const tournaments = pgTable("tournaments", {
   description: text("description"),
   prizePool: integer("prize_pool").notNull(),
   startTime: timestamp("start_time").notNull(),
-  status: text("status").notNull().default("upcoming"), // upcoming, live, completed
+  status: text("status").notNull().default("upcoming"), 
   maxPlayers: integer("max_players").default(32),
+  twitchUrl: text("twitch_url"), // Added for streaming
 });
 
-export const tournamentsRelations = relations(tournaments, ({ one }) => ({
+export const tournamentsRelations = relations(tournaments, ({ one, many }) => ({
   game: one(games, {
     fields: [tournaments.gameId],
     references: [games.id],
   }),
+  bets: many(bets),
 }));
 
 export const tournamentParticipants = pgTable("tournament_participants", {
@@ -69,13 +85,14 @@ export const tournamentParticipants = pgTable("tournament_participants", {
   joinedAt: timestamp("joined_at").defaultNow(),
 });
 
-// News
+// News/Blog
 export const news = pgTable("news", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   content: text("content").notNull(),
   imageUrl: text("image_url"),
   source: text("source").default("Internal"),
+  isMeme: boolean("is_meme").default(false), // Added for meme feed
   publishedAt: timestamp("published_at").defaultNow(),
 });
 
@@ -123,7 +140,7 @@ export const forumPostsRelations = relations(forumPosts, ({ one }) => ({
 export const chatRooms = pgTable("chat_rooms", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  type: text("type").default("public"), // public, private
+  type: text("type").default("public"), 
 });
 
 export const chatMessages = pgTable("chat_messages", {
@@ -149,6 +166,7 @@ export const insertNewsSchema = createInsertSchema(news).omit({ id: true, publis
 export const insertForumThreadSchema = createInsertSchema(forumThreads).omit({ id: true, createdAt: true, viewCount: true });
 export const insertForumPostSchema = createInsertSchema(forumPosts).omit({ id: true, createdAt: true });
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, createdAt: true });
+export const insertBetSchema = createInsertSchema(bets).omit({ id: true, createdAt: true, status: true });
 
 // Types
 export type Game = typeof games.$inferSelect;
@@ -160,8 +178,11 @@ export type ForumThread = typeof forumThreads.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
 export type ChatRoom = typeof chatRooms.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+export type Bet = typeof bets.$inferSelect;
+
 export type InsertMatch = z.infer<typeof insertMatchSchema>;
 export type InsertTournament = z.infer<typeof insertTournamentSchema>;
 export type InsertForumThread = z.infer<typeof insertForumThreadSchema>;
 export type InsertForumPost = z.infer<typeof insertForumPostSchema>;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type InsertBet = z.infer<typeof insertBetSchema>;
