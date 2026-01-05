@@ -1167,12 +1167,20 @@ export async function registerRoutes(
   app.post("/api/stripe/create-deposit-session", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user?.id || user?.claims?.sub;
       const { amount } = req.body; // Amount in cents
+      
+      if (!userId) {
+        console.error("No userId found in user object:", user);
+        return res.status(401).json({ error: "User not authenticated properly" });
+      }
       
       if (!amount || amount < 100) {
         return res.status(400).json({ error: "Minimum deposit is $1.00" });
       }
+
+      // Ensure user profile exists before updating
+      await storage.ensureUserExtended(userId);
 
       // Get or create Stripe customer
       const profile = await storage.getUserProfile(userId);
@@ -1204,12 +1212,19 @@ export async function registerRoutes(
   app.post("/api/stripe/create-cashapp-payment", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user?.id || user?.claims?.sub;
       const { amount } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated properly" });
+      }
       
       if (!amount || amount < 100) {
         return res.status(400).json({ error: "Minimum deposit is $1.00" });
       }
+
+      // Ensure user profile exists before updating
+      await storage.ensureUserExtended(userId);
 
       const profile = await storage.getUserProfile(userId);
       let customerId = (profile as any)?.stripeCustomerId;
