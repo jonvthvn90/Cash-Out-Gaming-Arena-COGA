@@ -1309,8 +1309,13 @@ export async function registerRoutes(
   app.post("/api/stripe/verify-deposit", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user?.id || user?.claims?.sub;
       const { sessionId } = req.body;
+      
+      if (!userId) {
+        console.error("No userId found in user object:", user);
+        return res.status(401).json({ error: "User not authenticated properly" });
+      }
       
       if (!sessionId) {
         return res.status(400).json({ error: "Session ID required" });
