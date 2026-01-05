@@ -127,14 +127,43 @@ export const tournaments = pgTable("tournaments", {
   name: text("name").notNull(),
   description: text("description"),
   category: text("category"), // sports, fighting, battle_royale, tactical_shooter, moba, racing, other
-  prizePool: integer("prize_pool").notNull().default(0), // Base prize pool (can be 0 if fully funded by entries)
-  entryFee: integer("entry_fee").notNull().default(0), // Entry fee in cents
+  prizePool: integer("prize_pool").notNull().default(500), // Legacy field, use prizePoolCurrent instead
+  prizePoolBase: integer("prize_pool_base").notNull().default(500), // Base $5 seeded from platform reserve (500 cents)
+  prizePoolCurrent: integer("prize_pool_current").notNull().default(500), // Dynamic prize pool that grows as players join
+  prizePoolCap: integer("prize_pool_cap").notNull().default(8000), // Max $80 prize pool (8000 cents)
+  entryFee: integer("entry_fee").notNull().default(50), // $0.50 entry fee in cents
+  entryContribution: integer("entry_contribution").notNull().default(75), // Amount each entry adds to prize pool (75 cents)
   startTime: timestamp("start_time").notNull(),
+  joinCutoffMinutes: integer("join_cutoff_minutes").notNull().default(60), // Players must finish first match within this time
   status: text("status").notNull().default("upcoming"), 
-  maxPlayers: integer("max_players").default(32),
+  minPlayers: integer("min_players").notNull().default(2), // Minimum 2 players to start
+  maxPlayers: integer("max_players").notNull().default(100), // Cap at 100 players
   twitchUrl: text("twitch_url"), // Added for streaming
   imageUrl: text("image_url"), // Tournament banner image
 });
+
+// Platform Reserve - Tracks profit recycled to fund tournament base pools
+export const platformReserve = pgTable("platform_reserve", {
+  id: serial("id").primaryKey(),
+  balance: integer("balance").notNull().default(0), // Current reserve balance in cents
+  totalDeposited: integer("total_deposited").notNull().default(0), // Total profit deposited
+  totalWithdrawn: integer("total_withdrawn").notNull().default(0), // Total used to fund tournaments
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type PlatformReserve = typeof platformReserve.$inferSelect;
+
+// Tournament Finance Ledger - Tracks inflows/outflows per tournament
+export const tournamentFinanceLedger = pgTable("tournament_finance_ledger", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull(),
+  type: text("type").notNull(), // 'base_seed', 'entry_contribution', 'surplus_to_reserve', 'prize_payout'
+  amount: integer("amount").notNull(), // Amount in cents
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type TournamentFinanceLedger = typeof tournamentFinanceLedger.$inferSelect;
 
 export const tournamentsRelations = relations(tournaments, ({ one, many }) => ({
   game: one(games, {
