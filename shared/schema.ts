@@ -123,14 +123,17 @@ export const bets = pgTable("bets", {
 export const tournaments = pgTable("tournaments", {
   id: serial("id").primaryKey(),
   gameId: integer("game_id").notNull(),
+  gameConfigId: text("game_config_id"), // References gameConfig.id for category lookup
   name: text("name").notNull(),
   description: text("description"),
+  category: text("category"), // sports, fighting, battle_royale, tactical_shooter, moba, racing, other
   prizePool: integer("prize_pool").notNull().default(0), // Base prize pool (can be 0 if fully funded by entries)
   entryFee: integer("entry_fee").notNull().default(0), // Entry fee in cents
   startTime: timestamp("start_time").notNull(),
   status: text("status").notNull().default("upcoming"), 
   maxPlayers: integer("max_players").default(32),
   twitchUrl: text("twitch_url"), // Added for streaming
+  imageUrl: text("image_url"), // Tournament banner image
 });
 
 export const tournamentsRelations = relations(tournaments, ({ one, many }) => ({

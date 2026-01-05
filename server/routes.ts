@@ -6,6 +6,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { z } from "zod";
 import { db } from "./db";
 import * as schema from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./paypal";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
@@ -122,8 +123,35 @@ export async function registerRoutes(
 
   // Tournaments
   app.get(api.tournaments.list.path, async (req, res) => {
+    const user = req.user as any;
+    const userId = user?.id;
+    
     const tournaments = await storage.getTournaments();
-    res.json(tournaments);
+    const games = await storage.getGames();
+    const gameMap = new Map(games.map(g => [g.id, g]));
+    
+    const allParticipants = await db
+      .select()
+      .from(schema.tournamentParticipants);
+    
+    const participantCountMap = new Map<number, number>();
+    const userJoinedSet = new Set<number>();
+    
+    for (const p of allParticipants) {
+      participantCountMap.set(p.tournamentId, (participantCountMap.get(p.tournamentId) || 0) + 1);
+      if (userId && p.userId === userId) {
+        userJoinedSet.add(p.tournamentId);
+      }
+    }
+    
+    const enrichedTournaments = tournaments.map(t => ({
+      ...t,
+      game: gameMap.get(t.gameId),
+      participantCount: participantCountMap.get(t.id) || 0,
+      isJoined: userJoinedSet.has(t.id),
+    }));
+    
+    res.json(enrichedTournaments);
   });
 
   app.get(api.tournaments.get.path, async (req, res) => {

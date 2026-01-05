@@ -121,13 +121,16 @@ export async function seedHourlyTournaments(): Promise<number> {
         
         tournamentsToCreate.push({
           gameId,
+          gameConfigId: supportedGame.id,
+          category: supportedGame.category,
           name: `${supportedGame.name} Hourly - ${hourStr}`,
           description: `Quick 2-player ${supportedGame.name} tournament. Winner takes all!`,
           prizePool: 0,
           entryFee: 50,
           startTime: slot,
           status: "upcoming",
-          maxPlayers: 2
+          maxPlayers: 2,
+          imageUrl: supportedGame.imageUrl
         });
       }
     }
