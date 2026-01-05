@@ -123,7 +123,8 @@ export const tournaments = pgTable("tournaments", {
   gameId: integer("game_id").notNull(),
   name: text("name").notNull(),
   description: text("description"),
-  prizePool: integer("prize_pool").notNull(),
+  prizePool: integer("prize_pool").notNull().default(0), // Base prize pool (can be 0 if fully funded by entries)
+  entryFee: integer("entry_fee").notNull().default(0), // Entry fee in cents
   startTime: timestamp("start_time").notNull(),
   status: text("status").notNull().default("upcoming"), 
   maxPlayers: integer("max_players").default(32),
@@ -144,6 +145,42 @@ export const tournamentParticipants = pgTable("tournament_participants", {
   userId: text("user_id").notNull(),
   joinedAt: timestamp("joined_at").defaultNow(),
 });
+
+// Challenges - Solo high score competitions (like Players Lounge)
+export const challenges = pgTable("challenges", {
+  id: serial("id").primaryKey(),
+  gameId: text("game_id").notNull(), // References gameConfig id (string)
+  name: text("name").notNull(),
+  description: text("description"),
+  metric: text("metric").notNull(), // 'kills', 'xp', 'points', 'score'
+  entryFee: integer("entry_fee").notNull().default(500), // Entry fee in cents (default $5)
+  prizePool: integer("prize_pool").notNull().default(0), // Accumulated from entries
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  status: text("status").notNull().default("upcoming"), // 'upcoming', 'active', 'completed'
+  maxEntries: integer("max_entries").default(100),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertChallengeSchema = createInsertSchema(challenges);
+export type Challenge = typeof challenges.$inferSelect;
+export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
+
+// Challenge Entries - User participation and scores
+export const challengeEntries = pgTable("challenge_entries", {
+  id: serial("id").primaryKey(),
+  challengeId: integer("challenge_id").notNull(),
+  userId: text("user_id").notNull(),
+  score: integer("score").default(0), // The submitted score
+  verified: boolean("verified").default(false), // Whether score was verified via API
+  proofUrl: text("proof_url"), // Screenshot or clip URL for manual verification
+  submittedAt: timestamp("submitted_at"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+});
+
+export const insertChallengeEntrySchema = createInsertSchema(challengeEntries);
+export type ChallengeEntry = typeof challengeEntries.$inferSelect;
+export type InsertChallengeEntry = z.infer<typeof insertChallengeEntrySchema>;
 
 // News/Blog
 export const news = pgTable("news", {
