@@ -1104,10 +1104,11 @@ export async function registerRoutes(
     try {
       const input = api.chat.sendMessage.input.parse(req.body);
       const user = req.user as any;
+      const userId = user.id || user.claims?.sub;
       const message = await storage.createChatMessage({
         roomId: Number(req.params.roomId),
         content: input.content,
-        userId: user.id
+        userId: userId
       });
       res.status(201).json(message);
     } catch (err) {
