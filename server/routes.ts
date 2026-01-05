@@ -1244,19 +1244,18 @@ export async function registerRoutes(
     try {
       const user = req.user as any;
       const userId = user.id;
-      const { bio, twitterHandle, discordId, psnId, xboxGamertag, steamId, epicGamesId, riotId, activisionId } = req.body;
       
-      const updated = await storage.updateUserProfile(userId, {
-        bio,
-        twitterHandle,
-        discordId,
-        psnId,
-        xboxGamertag,
-        steamId,
-        epicGamesId,
-        riotId,
-        activisionId
-      });
+      const allowedFields = ['bio', 'twitterHandle', 'discordId', 'psnId', 'xboxGamertag', 'steamId', 'epicGamesId', 'riotId', 'activisionId'];
+      const sanitizedData: Record<string, string> = {};
+      
+      for (const field of allowedFields) {
+        if (req.body[field] !== undefined) {
+          const value = String(req.body[field]).slice(0, 200);
+          sanitizedData[field] = value;
+        }
+      }
+      
+      const updated = await storage.updateUserProfile(userId, sanitizedData);
       res.json(updated);
     } catch (error) {
       console.error("Profile update error:", error);

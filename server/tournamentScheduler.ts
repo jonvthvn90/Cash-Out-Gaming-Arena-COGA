@@ -1,7 +1,7 @@
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { SUPPORTED_GAMES } from "./gameConfig";
-import { eq, and, gte } from "drizzle-orm";
+import { eq, and, gte, lte } from "drizzle-orm";
 
 const HOURS_AHEAD = 24;
 const SCHEDULER_INTERVAL_MS = 30 * 60 * 1000;
@@ -144,6 +144,7 @@ export async function seedHourlyTournaments(): Promise<number> {
 
 export async function updateTournamentStatuses(): Promise<void> {
   const now = new Date();
+  const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   
   await db
     .update(schema.tournaments)
@@ -151,7 +152,18 @@ export async function updateTournamentStatuses(): Promise<void> {
     .where(
       and(
         eq(schema.tournaments.status, "upcoming"),
-        eq(schema.tournaments.maxPlayers, 2)
+        lte(schema.tournaments.startTime, now)
+      )
+    );
+  
+  await db
+    .update(schema.tournaments)
+    .set({ status: "completed" })
+    .where(
+      and(
+        eq(schema.tournaments.status, "active"),
+        eq(schema.tournaments.maxPlayers, 2),
+        lte(schema.tournaments.startTime, oneHourAgo)
       )
     );
 }
