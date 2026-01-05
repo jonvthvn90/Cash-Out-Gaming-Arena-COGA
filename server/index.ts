@@ -54,9 +54,6 @@ async function initStripe() {
   }
 }
 
-// Initialize Stripe on startup
-await initStripe();
-
 // Register Stripe webhook route BEFORE express.json()
 app.post(
   '/api/stripe/webhook',
@@ -130,6 +127,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize Stripe on startup
+  await initStripe();
+  
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
