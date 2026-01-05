@@ -133,24 +133,50 @@ export async function registerRoutes(
     const userId = user.id;
     
     try {
-      // Platform fee: 50 cents per entry
+      const tournament = await storage.getTournament(Number(req.params.id));
+      if (!tournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Platform fee + tournament entry fee
       const PLATFORM_FEE = 50; // 50 cents
+      const entryFee = tournament.entryFee || 0;
+      const totalCost = PLATFORM_FEE + entryFee;
+      
       const profile = await storage.getUserProfile(userId);
       const currentBalance = profile?.balance || 0;
       
-      if (currentBalance < PLATFORM_FEE) {
-        return res.status(400).json({ message: "Insufficient balance. Need $0.50 platform fee." });
+      if (currentBalance < totalCost) {
+        return res.status(400).json({ 
+          message: `Insufficient balance. Need $${(totalCost / 100).toFixed(2)} (entry fee + platform fee).` 
+        });
       }
       
-      // Deduct platform fee
-      await storage.updateUserProfile(userId, { balance: currentBalance - PLATFORM_FEE });
+      // Deduct total cost
+      await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
+      
+      // Log platform fee transaction
       await storage.createTransaction({
         userId,
         type: 'platform_fee',
         amount: PLATFORM_FEE,
         status: 'completed',
-        description: 'Tournament entry fee'
+        description: 'Tournament platform fee'
       });
+      
+      // Log entry fee transaction if applicable
+      if (entryFee > 0) {
+        await storage.createTransaction({
+          userId,
+          type: 'entry_fee',
+          amount: entryFee,
+          status: 'completed',
+          description: `Tournament entry: ${tournament.name}`
+        });
+        
+        // Add entry fee to tournament prize pool
+        await storage.updateTournamentPrizePool(tournament.id, entryFee);
+      }
       
       await storage.joinTournament(Number(req.params.id), userId);
       res.json({ success: true });
@@ -316,6 +342,126 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to seed rules:", error);
       res.status(500).json({ error: "Failed to seed competition rules" });
+    }
+  });
+
+  // Challenges - Solo high score competitions
+  app.get("/api/challenges", async (req, res) => {
+    const allChallenges = await storage.getChallenges();
+    // Filter by status if provided
+    const { status, gameId } = req.query;
+    let filtered = allChallenges;
+    if (status) filtered = filtered.filter(c => c.status === status);
+    if (gameId) filtered = filtered.filter(c => c.gameId === gameId);
+    res.json(filtered);
+  });
+
+  app.get("/api/challenges/:id", async (req, res) => {
+    const challenge = await storage.getChallenge(Number(req.params.id));
+    if (!challenge) return res.status(404).json({ error: "Challenge not found" });
+    res.json(challenge);
+  });
+
+  app.get("/api/challenges/:id/leaderboard", async (req, res) => {
+    const entries = await storage.getChallengeEntries(Number(req.params.id));
+    // Enrich with usernames
+    const enriched = await Promise.all(entries.map(async (entry) => {
+      const profile = await storage.getUserProfile(entry.userId);
+      return { ...entry, username: profile?.username || "Unknown" };
+    }));
+    res.json(enriched);
+  });
+
+  app.post("/api/challenges/:id/join", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const challengeId = Number(req.params.id);
+
+    try {
+      const challenge = await storage.getChallenge(challengeId);
+      if (!challenge) {
+        return res.status(404).json({ message: "Challenge not found" });
+      }
+
+      // Check if already joined
+      const existing = await storage.getChallengeEntry(challengeId, userId);
+      if (existing) {
+        return res.status(400).json({ message: "Already joined this challenge" });
+      }
+
+      // Platform fee + challenge entry fee
+      const PLATFORM_FEE = 50;
+      const entryFee = challenge.entryFee || 0;
+      const totalCost = PLATFORM_FEE + entryFee;
+
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+
+      if (currentBalance < totalCost) {
+        return res.status(400).json({
+          message: `Insufficient balance. Need $${(totalCost / 100).toFixed(2)} (entry fee + platform fee).`
+        });
+      }
+
+      // Deduct total cost
+      await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
+
+      // Log platform fee
+      await storage.createTransaction({
+        userId,
+        type: 'platform_fee',
+        amount: PLATFORM_FEE,
+        status: 'completed',
+        description: 'Challenge platform fee'
+      });
+
+      // Log entry fee and add to prize pool
+      if (entryFee > 0) {
+        await storage.createTransaction({
+          userId,
+          type: 'entry_fee',
+          amount: entryFee,
+          status: 'completed',
+          description: `Challenge entry: ${challenge.name}`
+        });
+        await storage.updateChallengePrizePool(challengeId, entryFee);
+      }
+
+      const entry = await storage.joinChallenge(challengeId, userId);
+      res.json({ success: true, entry });
+    } catch (err) {
+      console.error("Failed to join challenge:", err);
+      res.status(500).json({ message: "Failed to join challenge" });
+    }
+  });
+
+  app.post("/api/challenges/:id/submit", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const challengeId = Number(req.params.id);
+
+    try {
+      const challenge = await storage.getChallenge(challengeId);
+      if (!challenge) {
+        return res.status(404).json({ message: "Challenge not found" });
+      }
+
+      // Check if user has joined
+      const existing = await storage.getChallengeEntry(challengeId, userId);
+      if (!existing) {
+        return res.status(400).json({ message: "You must join this challenge first" });
+      }
+
+      const { score, proofUrl } = req.body;
+      if (typeof score !== 'number' || score < 0) {
+        return res.status(400).json({ message: "Invalid score" });
+      }
+
+      const updated = await storage.submitChallengeScore(challengeId, userId, score, proofUrl);
+      res.json({ success: true, entry: updated });
+    } catch (err) {
+      console.error("Failed to submit score:", err);
+      res.status(500).json({ message: "Failed to submit score" });
     }
   });
 
