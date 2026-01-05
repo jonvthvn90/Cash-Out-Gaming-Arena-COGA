@@ -1,10 +1,10 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
-import { eq, desc, and, or } from "drizzle-orm";
+import { eq, desc, and, or, sql, count } from "drizzle-orm";
 
 export interface IStorage {
   // Games
@@ -60,6 +60,20 @@ export interface IStorage {
   // Transactions
   getUserTransactions(userId: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+
+  // Challenges
+  getChallenges(): Promise<Challenge[]>;
+  getChallenge(id: number): Promise<Challenge | undefined>;
+  createChallenge(challenge: InsertChallenge): Promise<Challenge>;
+  joinChallenge(challengeId: number, userId: string): Promise<ChallengeEntry>;
+  getChallengeEntries(challengeId: number): Promise<ChallengeEntry[]>;
+  getChallengeEntry(challengeId: number, userId: string): Promise<ChallengeEntry | undefined>;
+  submitChallengeScore(challengeId: number, userId: string, score: number, proofUrl?: string): Promise<ChallengeEntry>;
+  updateChallengePrizePool(challengeId: number, amount: number): Promise<Challenge>;
+  
+  // Tournament helpers
+  getTournamentParticipantCount(tournamentId: number): Promise<number>;
+  updateTournamentPrizePool(tournamentId: number, amount: number): Promise<Tournament>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -288,6 +302,84 @@ export class DatabaseStorage implements IStorage {
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const [newTx] = await db.insert(transactions).values(transaction).returning();
     return newTx;
+  }
+
+  // Challenges
+  async getChallenges(): Promise<Challenge[]> {
+    return await db.select().from(challenges).orderBy(desc(challenges.startTime));
+  }
+
+  async getChallenge(id: number): Promise<Challenge | undefined> {
+    const [challenge] = await db.select().from(challenges).where(eq(challenges.id, id));
+    return challenge;
+  }
+
+  async createChallenge(challenge: InsertChallenge): Promise<Challenge> {
+    const [newChallenge] = await db.insert(challenges).values(challenge).returning();
+    return newChallenge;
+  }
+
+  async joinChallenge(challengeId: number, userId: string): Promise<ChallengeEntry> {
+    const [entry] = await db.insert(challengeEntries).values({
+      challengeId,
+      userId
+    }).returning();
+    return entry;
+  }
+
+  async getChallengeEntries(challengeId: number): Promise<ChallengeEntry[]> {
+    return await db.select().from(challengeEntries)
+      .where(eq(challengeEntries.challengeId, challengeId))
+      .orderBy(desc(challengeEntries.score));
+  }
+
+  async getChallengeEntry(challengeId: number, userId: string): Promise<ChallengeEntry | undefined> {
+    const [entry] = await db.select().from(challengeEntries)
+      .where(and(
+        eq(challengeEntries.challengeId, challengeId),
+        eq(challengeEntries.userId, userId)
+      ));
+    return entry;
+  }
+
+  async submitChallengeScore(challengeId: number, userId: string, score: number, proofUrl?: string): Promise<ChallengeEntry> {
+    const [updated] = await db.update(challengeEntries)
+      .set({ 
+        score, 
+        proofUrl,
+        submittedAt: new Date(),
+        verified: false
+      })
+      .where(and(
+        eq(challengeEntries.challengeId, challengeId),
+        eq(challengeEntries.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async updateChallengePrizePool(challengeId: number, amount: number): Promise<Challenge> {
+    const [updated] = await db.update(challenges)
+      .set({ prizePool: sql`${challenges.prizePool} + ${amount}` })
+      .where(eq(challenges.id, challengeId))
+      .returning();
+    return updated;
+  }
+
+  // Tournament helpers
+  async getTournamentParticipantCount(tournamentId: number): Promise<number> {
+    const result = await db.select({ count: count() })
+      .from(tournamentParticipants)
+      .where(eq(tournamentParticipants.tournamentId, tournamentId));
+    return result[0]?.count || 0;
+  }
+
+  async updateTournamentPrizePool(tournamentId: number, amount: number): Promise<Tournament> {
+    const [updated] = await db.update(tournaments)
+      .set({ prizePool: sql`${tournaments.prizePool} + ${amount}` })
+      .where(eq(tournaments.id, tournamentId))
+      .returning();
+    return updated;
   }
 }
 
