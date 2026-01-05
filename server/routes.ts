@@ -13,6 +13,7 @@ import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
 import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer } from "./gameStatsService";
 import { COMPETITION_RULES } from "./competitionRulesSeed";
 import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
+import { startTournamentScheduler } from "./tournamentScheduler";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -1293,6 +1294,8 @@ export async function registerRoutes(
   });
 
   await seedDatabase();
+  
+  startTournamentScheduler();
 
   return httpServer;
 }
