@@ -58,7 +58,7 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1566577134770-3d85bb3a9cc4?auto=format&fit=crop&w=800',
     description: 'MLB baseball simulation',
-    verificationRequired: ['screenshot', 'twitch']
+    verificationRequired: ['twitch']
   },
   
   // Fighting Games - No public APIs available
@@ -71,7 +71,7 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800',
     description: 'Classic fighting game franchise',
-    verificationRequired: ['screenshot', 'twitch']
+    verificationRequired: ['twitch']
   },
   {
     id: 'mortalkombat',
@@ -82,7 +82,7 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
     description: 'Brutal fighting game series',
-    verificationRequired: ['screenshot', 'twitch']
+    verificationRequired: ['twitch']
   },
   
   // Battle Royale Games
@@ -105,7 +105,7 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1589241062272-c0a000072dfa?auto=format&fit=crop&w=800',
     description: 'Popular battle royale with building mechanics',
-    verificationRequired: ['screenshot', 'twitch']
+    verificationRequired: ['twitch']
   },
   {
     id: 'warzone',
@@ -202,7 +202,7 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
     description: 'Large-scale warfare',
-    verificationRequired: ['screenshot', 'twitch']
+    verificationRequired: ['twitch']
   }
 ];
 
