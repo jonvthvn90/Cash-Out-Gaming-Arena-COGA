@@ -14,6 +14,7 @@
 - **Twitch Integration**: Players and tournaments can link Twitch streams for live viewing.
 - **Forum**: Community discussion board with categories and threads.
 - **Chat**: Global and room-based chat for matchmaking and socializing.
+- **News Aggregation**: RSS feeds from IGN, PC Gamer, Esports.gg, and Esports Insider.
 
 ## Implementation Details
 - **Backend**: Express + Drizzle ORM + PostgreSQL.

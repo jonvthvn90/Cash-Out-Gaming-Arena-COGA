@@ -9,6 +9,7 @@ import * as schema from "@shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./paypal";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
+import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -123,6 +124,20 @@ export async function registerRoutes(
   app.get(api.news.memes.path, async (req, res) => {
     const memes = await storage.getMemes();
     res.json(memes);
+  });
+
+  // Aggregated News from RSS Feeds (IGN, PC Gamer, Esports.gg, Esports Insider)
+  app.get("/api/aggregated-news", async (req, res) => {
+    try {
+      const source = req.query.source as string | undefined;
+      const news = source 
+        ? await getNewsBySource(source)
+        : await getAggregatedNews();
+      res.json(news);
+    } catch (error) {
+      console.error("Failed to fetch aggregated news:", error);
+      res.status(500).json({ error: "Failed to fetch news" });
+    }
   });
 
   // Forum
