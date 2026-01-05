@@ -254,6 +254,7 @@ export async function registerRoutes(
   app.post("/api/stripe/create-deposit-session", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
+      const userId = user.id;
       const { amount } = req.body; // Amount in cents
       
       if (!amount || amount < 100) {
@@ -261,18 +262,21 @@ export async function registerRoutes(
       }
 
       // Get or create Stripe customer
-      const profile = await storage.getUserProfile(user.id);
+      const profile = await storage.getUserProfile(userId);
       let customerId = (profile as any)?.stripeCustomerId;
       
       if (!customerId) {
-        const customer = await stripeService.createCustomer(user.email || `user_${user.id}@cashoutgaming.com`, user.id);
+        const customer = await stripeService.createCustomer(user.email || `user_${userId}@cashoutgaming.com`, userId);
         customerId = customer.id;
+        // Persist the Stripe customer ID to the user profile
+        await storage.updateUserProfile(userId, { stripeCustomerId: customerId });
       }
 
       const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
       const session = await stripeService.createDepositSession(
         customerId,
         amount,
+        userId, // Pass userId for metadata
         `${baseUrl}/wallet?success=true`,
         `${baseUrl}/wallet?canceled=true`
       );
@@ -287,21 +291,24 @@ export async function registerRoutes(
   app.post("/api/stripe/create-cashapp-payment", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
+      const userId = user.id;
       const { amount } = req.body;
       
       if (!amount || amount < 100) {
         return res.status(400).json({ error: "Minimum deposit is $1.00" });
       }
 
-      const profile = await storage.getUserProfile(user.id);
+      const profile = await storage.getUserProfile(userId);
       let customerId = (profile as any)?.stripeCustomerId;
       
       if (!customerId) {
-        const customer = await stripeService.createCustomer(user.email || `user_${user.id}@cashoutgaming.com`, user.id);
+        const customer = await stripeService.createCustomer(user.email || `user_${userId}@cashoutgaming.com`, userId);
         customerId = customer.id;
+        // Persist the Stripe customer ID to the user profile
+        await storage.updateUserProfile(userId, { stripeCustomerId: customerId });
       }
 
-      const paymentIntent = await stripeService.createCashAppPayment(customerId, amount);
+      const paymentIntent = await stripeService.createCashAppPayment(customerId, amount, userId);
       res.json({ 
         clientSecret: paymentIntent.client_secret,
         paymentIntentId: paymentIntent.id

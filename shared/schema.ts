@@ -23,6 +23,7 @@ export const usersExtended = pgTable("users_extended", {
   riotId: varchar("riot_id", { length: 50 }),
   activisionId: varchar("activision_id", { length: 50 }),
   balance: integer("balance").default(0), // User wallet balance for bets/wagers
+  stripeCustomerId: varchar("stripe_customer_id", { length: 255 }), // Stripe customer ID for payments
 });
 
 export const insertUserExtendedSchema = createInsertSchema(usersExtended);

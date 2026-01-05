@@ -18,7 +18,8 @@ export class StripeService {
   // Create checkout session for wallet deposit with Cash App Pay support
   async createDepositSession(
     customerId: string, 
-    amount: number, 
+    amount: number,
+    userId: string,
     successUrl: string, 
     cancelUrl: string
   ) {
@@ -42,13 +43,14 @@ export class StripeService {
       cancel_url: cancelUrl,
       metadata: {
         type: 'wallet_deposit',
-        userId: customerId,
+        userId: userId, // Actual user ID for webhook reconciliation
+        amountCents: String(amount),
       },
     });
   }
 
   // Create payment intent for direct Cash App Pay
-  async createCashAppPayment(customerId: string, amount: number) {
+  async createCashAppPayment(customerId: string, amount: number, userId: string) {
     const stripe = await getUncachableStripeClient();
     return await stripe.paymentIntents.create({
       amount,
@@ -57,6 +59,8 @@ export class StripeService {
       payment_method_types: ['cashapp'],
       metadata: {
         type: 'wallet_deposit',
+        userId: userId, // Actual user ID for webhook reconciliation
+        amountCents: String(amount),
       },
     });
   }
