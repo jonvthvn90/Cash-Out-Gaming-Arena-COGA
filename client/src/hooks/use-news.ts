@@ -4,10 +4,14 @@ export interface NewsItem {
   id: number;
   title: string;
   excerpt: string;
+  content?: string;
   category: string;
   imageUrl: string;
   date: string;
   author: string;
+  link?: string;
+  source?: string;
+  publishedAt?: string;
 }
 
 const MOCK_NEWS: NewsItem[] = [

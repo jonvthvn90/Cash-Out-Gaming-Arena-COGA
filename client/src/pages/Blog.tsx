@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { 
-  BookOpen, ExternalLink, Instagram, Image, 
-  MessageCircle, Heart, Calendar, User
+  BookOpen, ExternalLink, Image, 
+  MessageCircle, Heart, Calendar
 } from "lucide-react";
 import { SiInstagram } from "react-icons/si";
 
@@ -17,6 +17,7 @@ interface BlogPost {
   source: string;
   isMeme?: boolean;
   publishedAt: string;
+  link?: string;
 }
 
 export default function BlogPage() {
@@ -72,7 +73,7 @@ export default function BlogPage() {
               <p className="text-muted-foreground mb-4">
                 Get the latest gaming memes, tournament updates, and community highlights
               </p>
-              <div className="flex items-center justify-center md:justify-start gap-4 text-sm text-muted-foreground mb-4">
+              <div className="flex items-center justify-center md:justify-start gap-4 text-sm text-muted-foreground mb-4 flex-wrap">
                 <span className="flex items-center gap-1">
                   <Image className="w-4 h-4" />
                   Posts daily
@@ -107,7 +108,7 @@ export default function BlogPage() {
       </Card>
 
       <div className="p-4 rounded-lg bg-white/5 border border-white/10 mb-8">
-        <div className="flex items-center gap-3 mb-3">
+        <div className="flex items-center gap-3 mb-3 flex-wrap">
           <SiInstagram className="w-5 h-5 text-pink-500" />
           <h3 className="font-semibold">Instagram Feed Integration</h3>
           <Badge variant="outline" className="text-xs">Coming Soon</Badge>
@@ -126,25 +127,46 @@ export default function BlogPage() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {memePosts.map((post) => (
-              <Card key={post.id} className="bg-card/50 border-white/10 overflow-hidden hover-elevate">
-                {post.imageUrl && (
-                  <div className="aspect-square bg-white/5">
-                    <img 
-                      src={post.imageUrl} 
-                      alt={post.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-white mb-2">{post.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2">{post.content}</p>
-                  <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-                    <Calendar className="w-3 h-3" />
-                    <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
+              <a
+                key={post.id}
+                href={post.link || "#"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block group"
+                data-testid={`card-meme-${post.id}`}
+              >
+                <Card className="bg-card/50 border-white/10 overflow-hidden hover:border-primary/50 transition-all">
+                  {post.imageUrl && (
+                    <div className="aspect-square bg-white/5 relative overflow-hidden">
+                      <img 
+                        src={post.imageUrl} 
+                        alt={post.title}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="bg-black/60 backdrop-blur-sm rounded-full p-2">
+                          <ExternalLink className="w-4 h-4 text-white" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <CardContent className="p-4">
+                    <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                      {post.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{post.content}</p>
+                    <div className="flex items-center justify-between gap-2 mt-3 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(post.publishedAt).toLocaleDateString()}
+                      </span>
+                      <span className="text-primary flex items-center gap-1">
+                        Read <ExternalLink className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </a>
             ))}
           </div>
         </section>
@@ -164,29 +186,48 @@ export default function BlogPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             {blogPosts.map((post) => (
-              <Card key={post.id} className="bg-card/50 border-white/10 overflow-hidden hover-elevate">
-                <div className="flex flex-col md:flex-row">
-                  {post.imageUrl && (
-                    <div className="md:w-48 h-48 md:h-auto flex-shrink-0 bg-white/5">
-                      <img 
-                        src={post.imageUrl} 
-                        alt={post.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <CardContent className="p-6 flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge variant="outline" className="text-xs">{post.source}</Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(post.publishedAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-semibold text-white mb-2">{post.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-3">{post.content}</p>
-                  </CardContent>
-                </div>
-              </Card>
+              <a
+                key={post.id}
+                href={post.link || "#"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block group"
+                data-testid={`card-blog-${post.id}`}
+              >
+                <Card className="bg-card/50 border-white/10 overflow-hidden hover:border-primary/50 transition-all h-full">
+                  <div className="flex flex-col md:flex-row h-full">
+                    {post.imageUrl && (
+                      <div className="md:w-48 h-48 md:h-auto flex-shrink-0 bg-white/5 relative overflow-hidden">
+                        <img 
+                          src={post.imageUrl} 
+                          alt={post.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="bg-black/60 backdrop-blur-sm rounded-full p-2">
+                            <ExternalLink className="w-4 h-4 text-white" />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <CardContent className="p-6 flex-1 flex flex-col">
+                      <div className="flex items-center gap-2 mb-2 flex-wrap">
+                        <Badge variant="outline" className="text-xs">{post.source}</Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(post.publishedAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-semibold text-white mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                        {post.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground line-clamp-3 flex-1">{post.content}</p>
+                      <div className="flex items-center gap-1 mt-4 text-sm text-primary">
+                        Read full article <ExternalLink className="w-4 h-4" />
+                      </div>
+                    </CardContent>
+                  </div>
+                </Card>
+              </a>
             ))}
           </div>
         )}
