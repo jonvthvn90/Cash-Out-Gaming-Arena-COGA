@@ -23,6 +23,12 @@ interface TournamentWithGame extends Tournament {
   };
   participantCount?: number;
   isJoined?: boolean;
+  prizePoolBase?: number;
+  prizePoolCurrent?: number;
+  prizePoolCap?: number;
+  entryContribution?: number;
+  joinCutoffMinutes?: number;
+  minPlayers?: number;
 }
 
 const CATEGORY_INFO: Record<string, { label: string; icon: any; color: string }> = {
@@ -54,13 +60,21 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
   const statusInfo = STATUS_INFO[tournament.status] || STATUS_INFO.upcoming;
   const CategoryIcon = categoryInfo.icon;
   
-  const entryFeeFormatted = tournament.entryFee ? `$${(tournament.entryFee / 100).toFixed(2)}` : 'Free';
-  const platformFee = "$0.50";
-  const totalCost = tournament.entryFee ? `$${((tournament.entryFee / 100) + 0.50).toFixed(2)}` : platformFee;
+  const entryFee = tournament.entryFee || 50;
+  const entryFeeFormatted = `$${(entryFee / 100).toFixed(2)}`;
   
   const participantCount = tournament.participantCount || 0;
-  const spotsLeft = (tournament.maxPlayers || 2) - participantCount;
-  const prizePool = tournament.entryFee ? (participantCount * tournament.entryFee / 100) : tournament.prizePool;
+  const maxPlayers = tournament.maxPlayers || 100;
+  const minPlayers = tournament.minPlayers || 2;
+  const spotsLeft = maxPlayers - participantCount;
+  
+  const prizePoolCurrent = (tournament.prizePoolCurrent || tournament.prizePool || 500) / 100;
+  const prizePoolCap = (tournament.prizePoolCap || 8000) / 100;
+  const prizePoolProgress = (prizePoolCurrent / prizePoolCap) * 100;
+  
+  const joinCutoffMinutes = tournament.joinCutoffMinutes || 60;
+  const joinDeadline = new Date(startTime.getTime() + joinCutoffMinutes * 60 * 1000);
+  const canStillJoin = now < joinDeadline;
 
   return (
     <Card className="bg-card/50 border-white/10 overflow-hidden group hover-elevate">
@@ -101,19 +115,33 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
           </div>
           <div className="flex items-center gap-1 text-muted-foreground">
             <Users className="w-4 h-4" />
-            <span>{participantCount}/{tournament.maxPlayers || 2}</span>
+            <span>{participantCount}/{maxPlayers}</span>
           </div>
         </div>
         
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">Prize Pool</p>
-            <p className="text-lg font-bold text-primary">${prizePool.toFixed(2)}</p>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground">Prize Pool (grows to ${prizePoolCap})</p>
+              <p className="text-lg font-bold text-primary">${prizePoolCurrent.toFixed(2)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Entry Fee</p>
+              <p className="text-lg font-bold text-white">{entryFeeFormatted}</p>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Entry + Fee</p>
-            <p className="text-lg font-bold text-white">{totalCost}</p>
+          <div className="w-full bg-white/10 rounded-full h-1.5">
+            <div 
+              className="bg-primary h-1.5 rounded-full transition-all duration-300" 
+              style={{ width: `${Math.min(prizePoolProgress, 100)}%` }}
+            />
           </div>
+        </div>
+        
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>Min {minPlayers} players</span>
+          <span>|</span>
+          <span>Join by {joinDeadline.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
         </div>
         
         {isStartingSoon && tournament.status === 'upcoming' && (
@@ -130,7 +158,11 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
             <CheckCircle className="w-4 h-4 mr-2" />
             Joined
           </Button>
-        ) : tournament.status === 'upcoming' && spotsLeft > 0 ? (
+        ) : !canStillJoin ? (
+          <Button variant="ghost" className="w-full" disabled>
+            Registration Closed
+          </Button>
+        ) : spotsLeft > 0 && (tournament.status === 'upcoming' || tournament.status === 'active') ? (
           <Button 
             className="w-full" 
             onClick={() => onJoin(tournament.id)}
@@ -144,14 +176,14 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
             )}
             Join Tournament
           </Button>
-        ) : tournament.status === 'active' ? (
-          <Button variant="secondary" className="w-full" disabled>
-            <Zap className="w-4 h-4 mr-2" />
-            In Progress
-          </Button>
-        ) : (
+        ) : spotsLeft <= 0 ? (
           <Button variant="ghost" className="w-full" disabled>
             Tournament Full
+          </Button>
+        ) : (
+          <Button variant="secondary" className="w-full" disabled>
+            <Zap className="w-4 h-4 mr-2" />
+            Completed
           </Button>
         )}
       </CardFooter>
