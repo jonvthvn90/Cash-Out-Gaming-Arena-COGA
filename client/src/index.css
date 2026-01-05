@@ -1,85 +1,85 @@
-@import url('https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-display: 'Oxanium', cursive;
-  --font-body: 'Space Grotesk', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'Space Grotesk', sans-serif;
 
-  /* Dark Gaming Theme */
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
+  /* 1v1me Style Dark Theme */
+  --background: 220 13% 8%;
+  --foreground: 0 0% 95%;
   
-  --card: 240 10% 7%;
-  --card-foreground: 0 0% 98%;
+  --card: 220 13% 11%;
+  --card-foreground: 0 0% 95%;
   
-  --popover: 240 10% 7%;
-  --popover-foreground: 0 0% 98%;
+  --popover: 220 13% 11%;
+  --popover-foreground: 0 0% 95%;
   
-  /* Neon Green Primary */
-  --primary: 142 70% 50%;
-  --primary-foreground: 144 80% 5%;
+  /* Magenta/Pink Primary */
+  --primary: 330 85% 60%;
+  --primary-foreground: 0 0% 100%;
   
-  /* Electric Purple Secondary */
-  --secondary: 262 80% 50%;
-  --secondary-foreground: 210 40% 98%;
+  /* Subtle Blue Secondary */
+  --secondary: 220 13% 18%;
+  --secondary-foreground: 0 0% 90%;
   
-  --muted: 240 5% 15%;
-  --muted-foreground: 240 5% 65%;
+  --muted: 220 13% 16%;
+  --muted-foreground: 220 10% 55%;
   
-  --accent: 262 80% 50%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 330 85% 60%;
+  --accent-foreground: 0 0% 100%;
   
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
 
-  --border: 240 5% 15%;
-  --input: 240 5% 15%;
-  --ring: 142 70% 50%;
+  --border: 220 13% 18%;
+  --input: 220 13% 18%;
+  --ring: 330 85% 60%;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
+  
+  /* Sidebar */
+  --sidebar-background: 220 13% 6%;
+  --sidebar-foreground: 0 0% 85%;
+  --sidebar-accent: 220 13% 14%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border: 220 13% 14%;
 }
 
 @layer base {
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-body);
-    background-image: 
-      radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
-      radial-gradient(circle at 80% 20%, rgba(34, 197, 94, 0.05) 0%, transparent 30%);
     min-height: 100vh;
   }
   
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    @apply font-bold tracking-tight uppercase;
+    @apply font-bold tracking-tight;
   }
 }
 
 @layer components {
-  .glass-card {
-    @apply bg-card/80 backdrop-blur-md border border-white/5 shadow-xl;
+  .gradient-btn {
+    @apply bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-semibold;
   }
   
-  .neon-border {
-    @apply border border-primary/50 shadow-[0_0_10px_rgba(34,197,94,0.2)];
+  .surface-card {
+    @apply bg-card border border-border rounded-xl;
   }
-
-  .text-glow {
-    text-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
-  }
-
-  .text-glow-purple {
-    text-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+  
+  .surface-elevated {
+    @apply bg-card/80 border border-border/50 rounded-xl;
   }
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -92,4 +92,9 @@
 
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground;
+}
+
+/* Gradient text utility */
+.gradient-text {
+  @apply bg-gradient-to-r from-pink-500 to-rose-400 bg-clip-text text-transparent;
 }
