@@ -130,12 +130,18 @@ export async function registerRoutes(
       
       const input = api.bets.create.input.parse(req.body);
       
+      // Minimum wager is $1 (100 cents)
+      const MINIMUM_WAGER = 100;
+      if (input.amount < MINIMUM_WAGER) {
+        return res.status(400).json({ message: "Minimum wager is $1.00" });
+      }
+      
       // Validate user has sufficient balance
       const profile = await storage.getUserProfile(userId);
       const currentBalance = profile?.balance || 0;
       
       if (currentBalance < input.amount) {
-        return res.status(400).json({ message: "Insufficient balance for this bet" });
+        return res.status(400).json({ message: "Insufficient balance for this wager" });
       }
       
       // Deduct bet amount from wallet

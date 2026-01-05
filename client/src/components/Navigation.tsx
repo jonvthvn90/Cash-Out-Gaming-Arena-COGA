@@ -12,7 +12,8 @@ import {
   Sword,
   Wallet,
   Target,
-  BookOpen
+  BookOpen,
+  DollarSign
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function Navigation() {
   const links = [
     { href: "/", label: "Home", icon: Gamepad2 },
     { href: "/play", label: "Play 1v1", icon: Sword },
+    { href: "/wager", label: "Wager", icon: DollarSign },
     { href: "/tournaments", label: "Tournaments", icon: Trophy },
     { href: "/challenges", label: "Challenges", icon: Target },
     { href: "/news", label: "News", icon: Newspaper },

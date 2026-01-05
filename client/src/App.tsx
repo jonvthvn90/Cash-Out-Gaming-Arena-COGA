@@ -7,6 +7,7 @@ import { Navigation } from "@/components/Navigation";
 import { ChatBubble } from "@/components/ChatBubble";
 import Home from "@/pages/Home";
 import Play from "@/pages/Play";
+import Wager from "@/pages/Wager";
 import Tournaments from "@/pages/Tournaments";
 import Challenges from "@/pages/Challenges";
 import Community from "@/pages/Community";
@@ -24,6 +25,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home}/>
       <Route path="/play" component={Play}/>
+      <Route path="/wager" component={Wager}/>
       <Route path="/tournaments" component={Tournaments}/>
       <Route path="/challenges" component={Challenges}/>
       <Route path="/community" component={Community}/>
