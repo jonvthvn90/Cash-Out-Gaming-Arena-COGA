@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Wallet, CreditCard, DollarSign, Plus, CheckCircle, XCircle, History } from "lucide-react";
-import { SiCashapp } from "react-icons/si";
+import { SiCashapp, SiPaypal, SiVenmo } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 
 interface UserProfile {
@@ -39,7 +40,10 @@ export default function WalletPage() {
     queryKey: ["/api/user/transactions"],
   });
 
-  const depositMutation = useMutation({
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "paypal">("card");
+  const [paypalOrderId, setPaypalOrderId] = useState<string | null>(null);
+
+  const stripeDepositMutation = useMutation({
     mutationFn: async (amount: number) => {
       const res = await apiRequest("POST", "/api/stripe/create-deposit-session", { 
         amount: Math.round(amount * 100)
@@ -55,6 +59,33 @@ export default function WalletPage() {
       toast({
         title: "Deposit Failed",
         description: "Could not create payment session. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const paypalCreateMutation = useMutation({
+    mutationFn: async (amount: number) => {
+      const res = await apiRequest("POST", "/paypal/order", {
+        amount: amount.toFixed(2),
+        currency: "USD",
+        intent: "CAPTURE"
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.id) {
+        setPaypalOrderId(data.id);
+        const approvalLink = data.links?.find((l: any) => l.rel === "approve");
+        if (approvalLink?.href) {
+          window.location.href = approvalLink.href;
+        }
+      }
+    },
+    onError: () => {
+      toast({
+        title: "PayPal Error",
+        description: "Could not create PayPal order. Please try again.",
         variant: "destructive",
       });
     },
@@ -78,7 +109,7 @@ export default function WalletPage() {
     }
   }, [toast]);
 
-  const handleDeposit = () => {
+  const handleDeposit = (method: "card" | "paypal") => {
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount < 1) {
       toast({
@@ -88,7 +119,11 @@ export default function WalletPage() {
       });
       return;
     }
-    depositMutation.mutate(amount);
+    if (method === "card") {
+      stripeDepositMutation.mutate(amount);
+    } else {
+      paypalCreateMutation.mutate(amount);
+    }
   };
 
   const quickAmounts = [5, 10, 25, 50, 100];
@@ -132,7 +167,7 @@ export default function WalletPage() {
               Add Funds
             </CardTitle>
             <CardDescription className="text-muted-foreground">
-              Deposit using card or Cash App Pay
+              Deposit using card, PayPal, or Venmo
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -166,25 +201,58 @@ export default function WalletPage() {
               />
             </div>
 
-            <Button
-              className="w-full bg-primary text-black font-bold"
-              onClick={handleDeposit}
-              disabled={depositMutation.isPending || !depositAmount}
-              data-testid="button-deposit"
-            >
-              {depositMutation.isPending ? (
-                "Processing..."
-              ) : (
-                <>
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  Deposit with Card
-                </>
-              )}
-            </Button>
+            <div className="space-y-3">
+              <Button
+                className="w-full bg-primary text-black font-bold"
+                onClick={() => handleDeposit("card")}
+                disabled={stripeDepositMutation.isPending || paypalCreateMutation.isPending || !depositAmount}
+                data-testid="button-deposit-card"
+              >
+                {stripeDepositMutation.isPending ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4 mr-2" />
+                    Deposit with Card
+                  </>
+                )}
+              </Button>
 
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <SiCashapp className="w-4 h-4" />
-              <span>Cash App Pay available at checkout</span>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground pl-1">
+                <SiCashapp className="w-3.5 h-3.5" />
+                <span>Cash App Pay available at checkout</span>
+              </div>
+
+              <div className="relative py-2">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/10" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-card px-2 text-muted-foreground">or</span>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full border-blue-500/50 hover:border-blue-500"
+                onClick={() => handleDeposit("paypal")}
+                disabled={stripeDepositMutation.isPending || paypalCreateMutation.isPending || !depositAmount}
+                data-testid="button-deposit-paypal"
+              >
+                {paypalCreateMutation.isPending ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    <SiPaypal className="w-4 h-4 mr-2 text-blue-500" />
+                    Deposit with PayPal
+                  </>
+                )}
+              </Button>
+
+              <div className="flex items-center gap-2 text-xs text-muted-foreground pl-1">
+                <SiVenmo className="w-3.5 h-3.5 text-blue-400" />
+                <span>Venmo available in PayPal checkout</span>
+              </div>
             </div>
           </CardContent>
         </Card>
