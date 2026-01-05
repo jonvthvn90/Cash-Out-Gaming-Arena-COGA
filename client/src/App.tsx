@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navigation } from "@/components/Navigation";
+import { ChatBubble } from "@/components/ChatBubble";
 import Home from "@/pages/Home";
 import Play from "@/pages/Play";
 import Tournaments from "@/pages/Tournaments";
@@ -47,6 +48,7 @@ function App() {
         <div className="bg-background text-foreground min-h-screen font-body selection:bg-primary/30">
           <Navigation />
           <Router />
+          <ChatBubble />
         </div>
         <Toaster />
       </TooltipProvider>
