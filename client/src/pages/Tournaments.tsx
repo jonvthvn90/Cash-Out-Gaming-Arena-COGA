@@ -60,7 +60,7 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
   const statusInfo = STATUS_INFO[tournament.status] || STATUS_INFO.upcoming;
   const CategoryIcon = categoryInfo.icon;
   
-  const entryFee = tournament.entryFee || 350;
+  const entryFee = tournament.entryFee || 250;
   const entryFeeFormatted = `$${(entryFee / 100).toFixed(2)}`;
   
   const participantCount = tournament.participantCount || 0;
