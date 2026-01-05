@@ -11,6 +11,8 @@ import Challenges from "@/pages/Challenges";
 import Community from "@/pages/Community";
 import News from "@/pages/News";
 import Wallet from "@/pages/Wallet";
+import Admin from "@/pages/Admin";
+import Blog from "@/pages/Blog";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -25,6 +27,8 @@ function Router() {
       {/* Route for individual news not fully implemented in MVP but placeholder exists */}
       <Route path="/news/:id" component={News}/>
       <Route path="/wallet" component={Wallet}/>
+      <Route path="/admin" component={Admin}/>
+      <Route path="/blog" component={Blog}/>
       <Route component={NotFound} />
     </Switch>
   );

@@ -12,6 +12,7 @@ import { getStripePublishableKey } from "./stripeClient";
 import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
 import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer } from "./gameStatsService";
 import { COMPETITION_RULES } from "./competitionRulesSeed";
+import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -529,6 +530,168 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Failed to submit score:", err);
       res.status(500).json({ message: "Failed to submit score" });
+    }
+  });
+
+  // Game Config API - Get supported games with API status
+  app.get("/api/game-config", async (req, res) => {
+    res.json(SUPPORTED_GAMES);
+  });
+
+  app.get("/api/game-config/:id", async (req, res) => {
+    const game = getGameById(req.params.id);
+    if (!game) return res.status(404).json({ error: "Game not found" });
+    res.json(game);
+  });
+
+  // Instant Challenge - Create a challenge for a game and join immediately
+  app.post("/api/challenges/instant", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const { gameId, metric } = req.body;
+
+    try {
+      const gameConfig = getGameById(gameId);
+      if (!gameConfig) {
+        return res.status(400).json({ message: "Invalid game" });
+      }
+
+      // Generate AI-style tier targets based on metric
+      const metricMultipliers: Record<string, number[]> = {
+        kills: [10, 25, 50, 100],
+        xp: [1000, 2500, 5000, 10000],
+        points: [500, 1200, 2500, 5000],
+        score: [100, 250, 500, 1000],
+        wins: [1, 3, 5, 10],
+        assists: [5, 15, 30, 50],
+        goals: [2, 5, 10, 20],
+        touchdowns: [1, 3, 5, 8],
+        threepointers: [3, 8, 15, 25]
+      };
+
+      const targets = metricMultipliers[metric] || metricMultipliers.score;
+
+      // Create the instant challenge
+      const challenge = await storage.createChallenge({
+        gameId,
+        name: `${gameConfig.name} ${metric.charAt(0).toUpperCase() + metric.slice(1)} Challenge`,
+        description: `Compete in ${gameConfig.name} and hit the ${metric} targets to earn prizes!`,
+        metric,
+        entryFee: 300, // $3
+        tier1Target: targets[0],
+        tier2Target: targets[1],
+        tier3Target: targets[2],
+        tier4Target: targets[3],
+        tier1Description: `Reach ${targets[0]} ${metric}`,
+        tier2Description: `Reach ${targets[1]} ${metric}`,
+        tier3Description: `Reach ${targets[2]} ${metric}`,
+        tier4Description: `Reach ${targets[3]} ${metric}`,
+        status: "active"
+      });
+
+      // Auto-join the user
+      const PLATFORM_FEE = 50;
+      const entryFee = 300;
+      const totalCost = PLATFORM_FEE + entryFee;
+
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+
+      if (currentBalance < totalCost) {
+        return res.status(400).json({
+          message: `Insufficient balance. Need $${(totalCost / 100).toFixed(2)} (entry fee + platform fee).`
+        });
+      }
+
+      const entry = await storage.joinChallenge(challenge.id, userId);
+
+      await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
+
+      await storage.createTransaction({
+        userId,
+        type: 'platform_fee',
+        amount: PLATFORM_FEE,
+        status: 'completed',
+        description: 'Challenge platform fee'
+      });
+
+      await storage.createTransaction({
+        userId,
+        type: 'entry_fee',
+        amount: entryFee,
+        status: 'completed',
+        description: `Challenge entry: ${challenge.name}`
+      });
+
+      res.json({ success: true, challenge, entry });
+    } catch (err) {
+      console.error("Failed to create instant challenge:", err);
+      res.status(500).json({ message: "Failed to create challenge" });
+    }
+  });
+
+  // Get user's active challenge entries
+  app.get("/api/user/challenges", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    
+    try {
+      const entries = await storage.getUserChallengeEntries(userId);
+      res.json(entries);
+    } catch (err) {
+      console.error("Failed to get user challenges:", err);
+      res.status(500).json({ message: "Failed to get challenges" });
+    }
+  });
+
+  // Admin Routes
+  app.get("/api/admin/stats", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const profile = await storage.getUserProfile(userId);
+    
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    try {
+      const users = await storage.getAllUsers();
+      const challenges = await storage.getChallenges();
+      const matches = await storage.getMatches();
+      const tournaments = await storage.getTournaments();
+
+      res.json({
+        totalUsers: users.length,
+        totalChallenges: challenges.length,
+        activeChallenges: challenges.filter(c => c.status === 'active').length,
+        totalMatches: matches.length,
+        totalTournaments: tournaments.length
+      });
+    } catch (err) {
+      console.error("Failed to get admin stats:", err);
+      res.status(500).json({ message: "Failed to get stats" });
+    }
+  });
+
+  app.post("/api/admin/set-role", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const profile = await storage.getUserProfile(userId);
+    
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const { targetUserId, role } = req.body;
+    if (!['player', 'admin'].includes(role)) {
+      return res.status(400).json({ message: "Invalid role" });
+    }
+
+    try {
+      await storage.updateUserProfile(targetUserId, { role });
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update role" });
     }
   });
 

@@ -69,6 +69,7 @@ export interface IStorage {
   getChallengeEntries(challengeId: number): Promise<ChallengeEntry[]>;
   getChallengeEntry(challengeId: number, userId: string): Promise<ChallengeEntry | undefined>;
   updateChallengeEntry(entryId: number, data: Partial<ChallengeEntry>): Promise<ChallengeEntry>;
+  getUserChallengeEntries(userId: string): Promise<(ChallengeEntry & { challenge: Challenge })[]>;
   
   // Tournament helpers
   getTournamentParticipantCount(tournamentId: number): Promise<number>;
@@ -348,6 +349,19 @@ export class DatabaseStorage implements IStorage {
       .where(eq(challengeEntries.id, entryId))
       .returning();
     return updated;
+  }
+
+  async getUserChallengeEntries(userId: string): Promise<(ChallengeEntry & { challenge: Challenge })[]> {
+    const entries = await db.select().from(challengeEntries)
+      .where(eq(challengeEntries.userId, userId))
+      .orderBy(desc(challengeEntries.joinedAt));
+    
+    const enriched = await Promise.all(entries.map(async (entry) => {
+      const [challenge] = await db.select().from(challenges).where(eq(challenges.id, entry.challengeId));
+      return { ...entry, challenge };
+    }));
+    
+    return enriched;
   }
 
   // Tournament helpers
