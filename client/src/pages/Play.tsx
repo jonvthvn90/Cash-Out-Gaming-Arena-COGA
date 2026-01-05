@@ -48,6 +48,10 @@ export default function Play() {
     queryKey: ["/api/game-config"]
   });
 
+  const { data: dbGames } = useQuery<{ id: number; name: string }[]>({
+    queryKey: ["/api/games"]
+  });
+
   const { register, handleSubmit, reset, setValue } = useForm<CreateMatchForm>();
 
   const selectedGame = gameConfigs?.find(g => g.id === selectedGameId);
@@ -77,12 +81,19 @@ export default function Play() {
   });
 
   const onSubmit = (data: CreateMatchForm) => {
+    const dbGame = dbGames?.find(g => g.name.toLowerCase() === data.game.toLowerCase());
+    if (!dbGame) {
+      toast({
+        title: "Error",
+        description: "Please select a valid game",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     createMatch.mutate({
-      game: data.game,
-      entryFee: Number(data.entryFee),
-      prizePool: Number(data.entryFee) * 1.8,
-      format: "1v1",
-      maxPlayers: 2
+      gameId: dbGame.id,
+      wagerAmount: Math.round(Number(data.entryFee) * 100),
     }, {
       onSuccess: () => {
         setIsOpen(false);
@@ -91,6 +102,13 @@ export default function Play() {
         toast({
           title: "Match Created",
           description: "Your 1v1 match is now open for opponents.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to create match",
+          variant: "destructive",
         });
       }
     });
@@ -137,7 +155,7 @@ export default function Play() {
     setSelectedGameForBrowse(null);
   };
 
-  const handlePlaceBet = (matchId: number, side: "player1" | "player2") => {
+  const handlePlaceBet = (match: Match, side: "player1" | "player2") => {
     if (!betAmount || parseFloat(betAmount) <= 0) {
       toast({
         title: "Invalid Amount",
@@ -146,10 +164,21 @@ export default function Play() {
       });
       return;
     }
+    
+    const playerId = side === "player1" ? match.player1?.id : match.player2?.id;
+    if (!playerId) {
+      toast({
+        title: "Error",
+        description: "Player not available for betting",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     placeBet.mutate({
-      matchId,
+      matchId: match.id,
       amount: Math.round(parseFloat(betAmount) * 100),
-      predictedWinnerId: side
+      predictedWinnerId: playerId
     });
   };
 
@@ -316,7 +345,7 @@ export default function Play() {
                               data-testid={`input-bet-amount-${match.id}`}
                             />
                             <Button 
-                              onClick={() => handlePlaceBet(match.id, selectedBetSide!)}
+                              onClick={() => handlePlaceBet(match, selectedBetSide!)}
                               disabled={!selectedBetSide || placeBet.isPending}
                               className="bg-primary text-black"
                               data-testid={`button-place-bet-${match.id}`}
@@ -503,7 +532,7 @@ export default function Play() {
                       />
                       <Button 
                         size="sm"
-                        onClick={() => handlePlaceBet(match.id, selectedBetSide!)}
+                        onClick={() => handlePlaceBet(match, selectedBetSide!)}
                         disabled={!selectedBetSide || placeBet.isPending}
                         className="bg-primary text-black"
                       >
