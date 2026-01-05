@@ -1,22 +1,26 @@
-import { useThreads, useCreateThread } from "@/hooks/use-forum";
+import { useThreads, useCreateThread, useForumCategories } from "@/hooks/use-forum";
 import { useChatRooms, useChatMessages, useSendMessage } from "@/hooks/use-chat";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Users, Hash, Send, LogIn, ArrowLeft } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import type { ForumThread, ChatRoom } from "@shared/schema";
+import type { ForumThread, ChatRoom, ForumCategory } from "@shared/schema";
 
 export default function Community() {
-  const { data: threads, isLoading: threadsLoading } = useThreads();
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const { data: categories } = useForumCategories();
+  const { data: threads, isLoading: threadsLoading } = useThreads(selectedCategory);
   const { data: chatRooms, isLoading: roomsLoading } = useChatRooms();
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const createThread = useCreateThread();
@@ -25,6 +29,7 @@ export default function Community() {
   const [isOpen, setIsOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
+  const [newCategoryId, setNewCategoryId] = useState<number>(1);
   const [activeTab, setActiveTab] = useState("forum");
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
   const [messageInput, setMessageInput] = useState("");
@@ -46,12 +51,13 @@ export default function Community() {
     createThread.mutate({
       title: newTitle,
       content: newContent,
-      categoryId: 1,
+      categoryId: newCategoryId,
     }, {
       onSuccess: () => {
         setIsOpen(false);
         setNewTitle("");
         setNewContent("");
+        setNewCategoryId(categories?.[0]?.id || 1);
         toast({ title: "Thread Created!" });
       },
       onError: () => {
@@ -138,12 +144,26 @@ export default function Community() {
                 <CardContent className="p-6">
                   <div className="space-y-2">
                     <h3 className="font-display font-bold text-muted-foreground text-sm uppercase mb-3">Categories</h3>
-                    {["General", "Strategy", "LFG", "Support", "Off-Topic"].map((cat) => (
-                      <div key={cat} className="flex items-center justify-between p-2 rounded hover-elevate cursor-pointer text-sm text-gray-300 hover:text-white transition-colors">
+                    <button
+                      onClick={() => setSelectedCategory(null)}
+                      className={`w-full flex items-center justify-between p-2 rounded hover-elevate cursor-pointer text-sm transition-colors ${selectedCategory === null ? "bg-primary/20 text-primary" : "text-gray-300 hover:text-white"}`}
+                      data-testid="button-category-all"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Hash className="w-4 h-4 text-primary" /> All Categories
+                      </span>
+                    </button>
+                    {categories?.map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className={`w-full flex items-center justify-between p-2 rounded hover-elevate cursor-pointer text-sm transition-colors ${selectedCategory === cat.id ? "bg-primary/20 text-primary" : "text-gray-300 hover:text-white"}`}
+                        data-testid={`button-category-${cat.id}`}
+                      >
                         <span className="flex items-center gap-2">
-                          <Hash className="w-4 h-4 text-primary" /> {cat}
+                          <Hash className="w-4 h-4 text-primary" /> {cat.name}
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </CardContent>
@@ -173,6 +193,21 @@ export default function Community() {
                         onChange={(e) => setNewTitle(e.target.value)}
                         data-testid="input-thread-title"
                       />
+                      <Select 
+                        value={String(newCategoryId)} 
+                        onValueChange={(val) => setNewCategoryId(Number(val))}
+                      >
+                        <SelectTrigger className="bg-background border-white/10" data-testid="select-thread-category">
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories?.map((cat) => (
+                            <SelectItem key={cat.id} value={String(cat.id)} data-testid={`option-category-${cat.id}`}>
+                              {cat.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Textarea 
                         placeholder="What's on your mind?" 
                         className="bg-background border-white/10 min-h-[200px]"
@@ -180,7 +215,7 @@ export default function Community() {
                         onChange={(e) => setNewContent(e.target.value)}
                         data-testid="input-thread-content"
                       />
-                      <Button onClick={handleCreate} disabled={createThread.isPending} className="w-full bg-primary text-black" data-testid="button-submit-thread">
+                      <Button onClick={handleCreate} disabled={createThread.isPending || !newTitle.trim() || !newContent.trim()} className="w-full bg-primary text-black" data-testid="button-submit-thread">
                         {createThread.isPending ? "Posting..." : "Post Thread"}
                       </Button>
                     </div>
@@ -201,6 +236,9 @@ export default function Community() {
                               <h3 className="text-lg font-bold text-white hover:text-primary transition-colors">
                                 {thread.title}
                               </h3>
+                              <Badge variant="secondary" className="text-xs">
+                                {categories?.find(c => c.id === thread.categoryId)?.name || "General"}
+                              </Badge>
                             </div>
                             <div className="text-sm text-muted-foreground">
                               Posted by <span className="text-primary">{thread.authorId}</span> • {formatDistanceToNow(new Date(thread.createdAt || Date.now()), { addSuffix: true })}
