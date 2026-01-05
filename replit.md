@@ -21,3 +21,6 @@
 - **Real-time**: Polling for chat and live match updates.
 - **Streaming**: Embedded Twitch players via `twitchUrl` fields.
 - **Betting**: `bets` table tracking user predictions and amounts.
+- **Payments**: PayPal integration for deposits/withdrawals.
+- **Game Platforms**: Profile linking for PSN, Xbox, Steam, Epic, Riot, Activision IDs.
+- **Wallet**: User balance system for wagers and tournament entry fees.

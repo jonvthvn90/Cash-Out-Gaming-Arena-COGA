@@ -15,6 +15,14 @@ export const usersExtended = pgTable("users_extended", {
   twitterHandle: varchar("twitter_handle", { length: 50 }),
   discordId: varchar("discord_id", { length: 50 }),
   xp: integer("xp").default(0),
+  // Game platform linking for API integration
+  psnId: varchar("psn_id", { length: 50 }),
+  xboxGamertag: varchar("xbox_gamertag", { length: 50 }),
+  steamId: varchar("steam_id", { length: 50 }),
+  epicGamesId: varchar("epic_games_id", { length: 50 }),
+  riotId: varchar("riot_id", { length: 50 }),
+  activisionId: varchar("activision_id", { length: 50 }),
+  balance: integer("balance").default(0), // User wallet balance for bets/wagers
 });
 
 export const insertUserExtendedSchema = createInsertSchema(usersExtended);
