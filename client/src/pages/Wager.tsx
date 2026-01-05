@@ -31,12 +31,12 @@ interface GameConfig {
 interface Tournament {
   id: number;
   name: string;
-  game: string;
+  game: { id: number; name: string; imageUrl?: string };
   prizePool: number;
   entryFee: number;
   startTime: string;
-  participants: number;
-  maxParticipants: number;
+  participantCount: number;
+  maxPlayers: number;
   status: string;
 }
 
@@ -133,8 +133,8 @@ export default function Wager() {
   const gameTournaments = useMemo(() => {
     if (!selectedGame || !tournaments) return [];
     return tournaments.filter(t => 
-      t.game.toLowerCase() === selectedGame.name.toLowerCase() &&
-      (t.status === 'upcoming' || t.status === 'registration_open' || t.status === 'in_progress')
+      t.game?.name?.toLowerCase() === selectedGame.name.toLowerCase() &&
+      (t.status === 'upcoming' || t.status === 'registration_open' || t.status === 'in_progress' || t.status === 'active')
     );
   }, [tournaments, selectedGame]);
 
@@ -460,7 +460,7 @@ export default function Wager() {
                         </div>
                         <div>
                           <p className="text-muted-foreground">Participants</p>
-                          <p className="font-semibold">{tournament.participants}/{tournament.maxParticipants}</p>
+                          <p className="font-semibold">{tournament.participantCount}/{tournament.maxPlayers}</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground">Start Time</p>
