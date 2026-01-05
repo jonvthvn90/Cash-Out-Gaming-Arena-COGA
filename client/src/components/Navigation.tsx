@@ -57,7 +57,7 @@ export function Navigation() {
               <Gamepad2 className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-lg text-white hidden sm:block">
-              Cash Out
+              Ca$h Out <span className="text-primary">Gaming Arena</span>
             </span>
           </Link>
 
