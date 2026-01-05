@@ -107,16 +107,51 @@ export default function BlogPage() {
         </CardContent>
       </Card>
 
-      <div className="p-4 rounded-lg bg-white/5 border border-white/10 mb-8">
-        <div className="flex items-center gap-3 mb-3 flex-wrap">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-4 flex-wrap">
           <SiInstagram className="w-5 h-5 text-pink-500" />
-          <h3 className="font-semibold">Instagram Feed Integration</h3>
-          <Badge variant="outline" className="text-xs">Coming Soon</Badge>
+          <h3 className="text-xl font-bold text-white">Latest from @{instagramHandle}</h3>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Our Instagram feed will be embedded here soon! For now, visit our Instagram page directly 
-          to see the latest gaming memes, tournament highlights, and community content from @{instagramHandle}.
-        </p>
+        <div className="rounded-lg bg-white/5 border border-white/10 p-4 overflow-hidden">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <a
+                key={i}
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="aspect-square rounded-lg bg-gradient-to-br from-pink-500/20 to-purple-500/20 border border-white/10 hover-elevate flex items-center justify-center group overflow-hidden"
+                data-testid={`instagram-placeholder-${i}`}
+              >
+                <div className="text-center p-2">
+                  <SiInstagram className="w-8 h-8 text-pink-500/50 mx-auto mb-2 group-hover:text-pink-500 transition-colors" />
+                  <span className="text-xs text-muted-foreground group-hover:text-white transition-colors">View on Instagram</span>
+                </div>
+              </a>
+            ))}
+          </div>
+          <div className="mt-4 pt-4 border-t border-white/10 text-center">
+            <Button 
+              asChild
+              variant="outline"
+              className="border-pink-500/50 text-pink-400 hover:bg-pink-500/20"
+            >
+              <a 
+                href={instagramUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                data-testid="link-instagram-feed"
+              >
+                <SiInstagram className="w-4 h-4 mr-2" />
+                See all posts on Instagram
+                <ExternalLink className="w-4 h-4 ml-2" />
+              </a>
+            </Button>
+            <p className="text-xs text-muted-foreground mt-2">
+              Follow @{instagramHandle} for daily gaming content
+            </p>
+          </div>
+        </div>
       </div>
 
       {memePosts.length > 0 && (
