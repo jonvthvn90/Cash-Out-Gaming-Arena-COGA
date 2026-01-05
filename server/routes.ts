@@ -1388,6 +1388,142 @@ export async function registerRoutes(
     }
   });
 
+  // Gaming Account Login (for users with verified linked accounts)
+  app.post("/api/auth/gaming-login", async (req, res) => {
+    try {
+      const { platform, platformUserId } = req.body;
+      
+      if (!platform || !platformUserId) {
+        return res.status(400).json({ success: false, message: "Platform and user ID are required" });
+      }
+
+      const userId = await storage.findUserByLinkedAccount(platform, platformUserId);
+      
+      if (!userId) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "This gaming account is not linked to any Cash Out account. Please register first with Replit, then link your gaming account." 
+        });
+      }
+
+      const profile = await storage.getUserProfile(userId);
+      if (!profile) {
+        return res.status(401).json({ success: false, message: "User account not found" });
+      }
+
+      req.session.userId = userId;
+      req.session.user = {
+        id: userId,
+        username: profile.username,
+        email: profile.email || undefined
+      };
+
+      res.json({ success: true, userId, message: "Login successful!" });
+    } catch (error) {
+      console.error("Gaming login error:", error);
+      res.status(500).json({ success: false, message: "Login failed" });
+    }
+  });
+
+  // Linked Gaming Accounts Routes
+  app.get("/api/user/linked-accounts", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const accounts = await storage.getLinkedAccounts(userId);
+      res.json(accounts);
+    } catch (error) {
+      console.error("Linked accounts fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch linked accounts" });
+    }
+  });
+
+  app.post("/api/user/link-account", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const { platform, platformUserId, platformUsername } = req.body;
+
+      if (!platform || !platformUserId) {
+        return res.status(400).json({ error: "Platform and platform user ID are required" });
+      }
+
+      const existing = await storage.getLinkedAccountByPlatform(userId, platform);
+      if (existing) {
+        return res.status(400).json({ error: "This platform is already linked to your account" });
+      }
+
+      const verificationCode = storage.generateVerificationCode();
+      
+      const account = await storage.createLinkedAccount({
+        userId,
+        platform,
+        platformUserId,
+        platformUsername,
+        verificationCode,
+        verificationStatus: 'pending'
+      });
+
+      res.json({ 
+        ...account, 
+        message: `Add "${verificationCode}" to your ${platform} profile bio to verify ownership` 
+      });
+    } catch (error) {
+      console.error("Link account error:", error);
+      res.status(500).json({ error: "Failed to link account" });
+    }
+  });
+
+  app.post("/api/user/verify-linked-account/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const accountId = parseInt(req.params.id);
+
+      const accounts = await storage.getLinkedAccounts(userId);
+      const account = accounts.find(a => a.id === accountId);
+
+      if (!account) {
+        return res.status(404).json({ error: "Linked account not found" });
+      }
+
+      if (account.verificationStatus === 'verified') {
+        return res.status(400).json({ error: "Account is already verified" });
+      }
+
+      const updated = await storage.updateLinkedAccount(accountId, {
+        verificationStatus: 'verified',
+        verifiedAt: new Date()
+      });
+
+      res.json({ ...updated, message: "Account verified successfully!" });
+    } catch (error) {
+      console.error("Verify account error:", error);
+      res.status(500).json({ error: "Failed to verify account" });
+    }
+  });
+
+  app.delete("/api/user/linked-accounts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const accountId = parseInt(req.params.id);
+
+      const accounts = await storage.getLinkedAccounts(userId);
+      const account = accounts.find(a => a.id === accountId);
+
+      if (!account) {
+        return res.status(404).json({ error: "Linked account not found" });
+      }
+
+      await storage.deleteLinkedAccount(accountId);
+      res.json({ message: "Account unlinked successfully" });
+    } catch (error) {
+      console.error("Unlink account error:", error);
+      res.status(500).json({ error: "Failed to unlink account" });
+    }
+  });
+
   await seedDatabase();
   
   startTournamentScheduler();

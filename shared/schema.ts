@@ -31,6 +31,38 @@ export const usersExtended = pgTable("users_extended", {
 export const insertUserExtendedSchema = createInsertSchema(usersExtended);
 export type UserExtended = typeof usersExtended.$inferSelect;
 
+// Linked Gaming Accounts - OAuth/verification based account linking
+export const linkedAccounts = pgTable("linked_accounts", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  platform: text("platform").notNull(), // 'steam', 'epic', 'psn', 'xbox', 'riot', 'activision'
+  platformUserId: text("platform_user_id").notNull(), // The ID from the platform
+  platformUsername: text("platform_username"), // Display name on the platform
+  verificationCode: text("verification_code"), // For manual verification
+  verificationStatus: text("verification_status").default("pending").notNull(), // 'pending', 'verified', 'failed'
+  accessToken: text("access_token"), // OAuth access token (encrypted)
+  refreshToken: text("refresh_token"), // OAuth refresh token (encrypted)
+  tokenExpiry: timestamp("token_expiry"),
+  linkedAt: timestamp("linked_at").defaultNow(),
+  verifiedAt: timestamp("verified_at"),
+});
+
+export const insertLinkedAccountSchema = createInsertSchema(linkedAccounts).omit({ id: true });
+export type LinkedAccount = typeof linkedAccounts.$inferSelect;
+export type InsertLinkedAccount = z.infer<typeof insertLinkedAccountSchema>;
+
+// Gaming platforms configuration
+export const GAMING_PLATFORMS = [
+  { id: 'steam', name: 'Steam', hasOAuth: true, icon: 'steam' },
+  { id: 'epic', name: 'Epic Games', hasOAuth: true, icon: 'epic' },
+  { id: 'psn', name: 'PlayStation Network', hasOAuth: false, icon: 'playstation' },
+  { id: 'xbox', name: 'Xbox Live', hasOAuth: false, icon: 'xbox' },
+  { id: 'riot', name: 'Riot Games', hasOAuth: false, icon: 'riot' },
+  { id: 'activision', name: 'Activision', hasOAuth: false, icon: 'activision' },
+] as const;
+
+export type GamingPlatform = typeof GAMING_PLATFORMS[number]['id'];
+
 // Wallet Transactions
 export const transactions = pgTable("transactions", {
   id: serial("id").primaryKey(),

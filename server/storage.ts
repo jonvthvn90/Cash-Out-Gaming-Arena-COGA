@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries, linkedAccounts,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or, sql, count } from "drizzle-orm";
@@ -506,6 +506,48 @@ export class DatabaseStorage implements IStorage {
         }
       }
     }
+  }
+
+  // Linked Gaming Accounts
+  async getLinkedAccounts(userId: string): Promise<LinkedAccount[]> {
+    return await db.select().from(linkedAccounts).where(eq(linkedAccounts.userId, userId));
+  }
+
+  async getLinkedAccountByPlatform(userId: string, platform: string): Promise<LinkedAccount | undefined> {
+    const [account] = await db.select().from(linkedAccounts)
+      .where(and(eq(linkedAccounts.userId, userId), eq(linkedAccounts.platform, platform)));
+    return account;
+  }
+
+  async createLinkedAccount(data: InsertLinkedAccount): Promise<LinkedAccount> {
+    const [account] = await db.insert(linkedAccounts).values(data).returning();
+    return account;
+  }
+
+  async updateLinkedAccount(id: number, data: Partial<LinkedAccount>): Promise<LinkedAccount> {
+    const [updated] = await db.update(linkedAccounts)
+      .set(data)
+      .where(eq(linkedAccounts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteLinkedAccount(id: number): Promise<void> {
+    await db.delete(linkedAccounts).where(eq(linkedAccounts.id, id));
+  }
+
+  async findUserByLinkedAccount(platform: string, platformUserId: string): Promise<string | undefined> {
+    const [account] = await db.select().from(linkedAccounts)
+      .where(and(
+        eq(linkedAccounts.platform, platform),
+        eq(linkedAccounts.platformUserId, platformUserId),
+        eq(linkedAccounts.verificationStatus, 'verified')
+      ));
+    return account?.userId;
+  }
+
+  generateVerificationCode(): string {
+    return 'CASHOUT-' + Math.random().toString(36).substring(2, 8).toUpperCase();
   }
 }
 
