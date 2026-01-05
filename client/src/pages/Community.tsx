@@ -43,20 +43,19 @@ export default function Community() {
       toast({ title: "Login Required", variant: "destructive" });
       return;
     }
-    const displayName = user.firstName || user.email?.split("@")[0] || "Anonymous";
     createThread.mutate({
       title: newTitle,
-      category: "General",
-      author: displayName,
-      replies: 0,
-      views: 0,
-      lastActive: new Date().toISOString()
+      content: newContent,
+      categoryId: 1,
     }, {
       onSuccess: () => {
         setIsOpen(false);
         setNewTitle("");
         setNewContent("");
         toast({ title: "Thread Created!" });
+      },
+      onError: () => {
+        toast({ title: "Failed to create thread", variant: "destructive" });
       }
     });
   };
