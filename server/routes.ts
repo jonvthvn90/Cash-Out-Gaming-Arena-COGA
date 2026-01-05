@@ -1577,5 +1577,8 @@ async function seedDatabase() {
     // Seed Chat Rooms
     await storage.createChatRoom("General Lobby");
     await storage.createChatRoom("Matchmaking");
+    await storage.createChatRoom("Strategy Talk");
+    await storage.createChatRoom("LFG - Looking for Group");
+    await storage.createChatRoom("Off-Topic");
   }
 }
