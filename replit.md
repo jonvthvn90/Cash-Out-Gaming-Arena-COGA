@@ -15,6 +15,29 @@
 - **Forum**: Community discussion board with categories and threads.
 - **Chat**: Global and room-based chat for matchmaking and socializing.
 - **News Aggregation**: RSS feeds from IGN, PC Gamer, Esports.gg, and Esports Insider.
+- **Live Game Stats**: Real-time match/tournament data for 17 games via PandaScore and Brawl Stars APIs.
+- **Competition Rules**: Structured rulebook system for 4 organizers (1v1Me, Players Lounge, Repeat.gg, Checkmate Gaming).
+
+## Supported Games (17 Total)
+| Game | API Status | Provider |
+|------|-----------|----------|
+| League of Legends | Available | PandaScore |
+| Counter-Strike 2 | Available | PandaScore |
+| Dota 2 | Available | PandaScore |
+| Valorant | Available | PandaScore |
+| Rocket League | Available | PandaScore |
+| Call of Duty | Available | PandaScore |
+| PUBG | Available | PandaScore |
+| Warzone | Available | PandaScore |
+| Brawl Stars | Available | Supercell |
+| Madden NFL | Manual Entry | None |
+| NBA 2K | Manual Entry | None |
+| EA FC | Manual Entry | None |
+| MLB The Show | Manual Entry | None |
+| Street Fighter 6 | Manual Entry | None |
+| Mortal Kombat 1 | Manual Entry | None |
+| Fortnite | Manual Entry | None |
+| Battlefield 6 | Manual Entry | None |
 
 ## Implementation Details
 - **Backend**: Express + Drizzle ORM + PostgreSQL.
@@ -25,3 +48,9 @@
 - **Payments**: PayPal and Stripe (with Cash App Pay) integration for deposits/withdrawals.
 - **Game Platforms**: Profile linking for PSN, Xbox, Steam, Epic, Riot, Activision IDs.
 - **Wallet**: User balance system for wagers and tournament entry fees.
+- **Game Stats Service**: Cached API fetching (5-min TTL) for live matches, upcoming tournaments.
+- **Competition Rules**: JSONB schema for eligibility, match settings, scoring, disputes, prizes.
+
+## API Keys Needed
+- `PANDASCORE_API_KEY`: For esports data (LoL, CS2, Valorant, etc.)
+- `BRAWLSTARS_API_KEY`: For Brawl Stars player stats
