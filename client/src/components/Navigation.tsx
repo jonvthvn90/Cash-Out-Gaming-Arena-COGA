@@ -10,7 +10,8 @@ import {
   X,
   User as UserIcon,
   Sword,
-  Wallet
+  Wallet,
+  Target
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export function Navigation() {
     { href: "/", label: "Home", icon: Gamepad2 },
     { href: "/play", label: "Play 1v1", icon: Sword },
     { href: "/tournaments", label: "Tournaments", icon: Trophy },
+    { href: "/challenges", label: "Challenges", icon: Target },
     { href: "/news", label: "News", icon: Newspaper },
     { href: "/community", label: "Community", icon: MessageSquare },
     { href: "/wallet", label: "Wallet", icon: Wallet },

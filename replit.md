@@ -51,6 +51,8 @@
 - **Platform Fees**: $0.50 fee per match/tournament entry, automatically deducted from wallet.
 - **Game Stats Service**: Cached API fetching (5-min TTL) for live matches, upcoming tournaments.
 - **Competition Rules**: JSONB schema for eligibility, match settings, scoring, disputes, prizes.
+- **Challenges**: Solo high score competitions where players compete for kills/XP/points in a time window.
+- **Dynamic Prize Pools**: Tournament and challenge prize pools grow from entry fees (minus platform fee).
 
 ## API Keys Needed
 - `PANDASCORE_API_KEY`: For esports data (LoL, CS2, Valorant, etc.)

@@ -74,6 +74,7 @@ export interface IStorage {
   // Tournament helpers
   getTournamentParticipantCount(tournamentId: number): Promise<number>;
   updateTournamentPrizePool(tournamentId: number, amount: number): Promise<Tournament>;
+  getTournamentParticipant(tournamentId: number, userId: string): Promise<{ id: number; tournamentId: number; userId: string; } | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -380,6 +381,15 @@ export class DatabaseStorage implements IStorage {
       .where(eq(tournaments.id, tournamentId))
       .returning();
     return updated;
+  }
+
+  async getTournamentParticipant(tournamentId: number, userId: string): Promise<{ id: number; tournamentId: number; userId: string; } | undefined> {
+    const [participant] = await db.select().from(tournamentParticipants)
+      .where(and(
+        eq(tournamentParticipants.tournamentId, tournamentId),
+        eq(tournamentParticipants.userId, userId)
+      ));
+    return participant;
   }
 }
 

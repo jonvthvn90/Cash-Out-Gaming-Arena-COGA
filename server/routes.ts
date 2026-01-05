@@ -138,6 +138,18 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Tournament not found" });
       }
       
+      // Check if already joined (BEFORE deducting fees)
+      const existingParticipant = await storage.getTournamentParticipant(tournament.id, userId);
+      if (existingParticipant) {
+        return res.status(400).json({ message: "You have already joined this tournament" });
+      }
+      
+      // Check capacity
+      const participantCount = await storage.getTournamentParticipantCount(tournament.id);
+      if (tournament.maxPlayers && participantCount >= tournament.maxPlayers) {
+        return res.status(400).json({ message: "Tournament is full" });
+      }
+      
       // Platform fee + tournament entry fee
       const PLATFORM_FEE = 50; // 50 cents
       const entryFee = tournament.entryFee || 0;
@@ -151,6 +163,9 @@ export async function registerRoutes(
           message: `Insufficient balance. Need $${(totalCost / 100).toFixed(2)} (entry fee + platform fee).` 
         });
       }
+      
+      // Join first, then deduct (so if join fails, no fees are taken)
+      await storage.joinTournament(Number(req.params.id), userId);
       
       // Deduct total cost
       await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
@@ -178,7 +193,6 @@ export async function registerRoutes(
         await storage.updateTournamentPrizePool(tournament.id, entryFee);
       }
       
-      await storage.joinTournament(Number(req.params.id), userId);
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ message: "Failed to join tournament" });
@@ -403,6 +417,9 @@ export async function registerRoutes(
         });
       }
 
+      // Join first, then deduct (so if join fails, no fees are taken)
+      const entry = await storage.joinChallenge(challengeId, userId);
+
       // Deduct total cost
       await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
 
@@ -427,7 +444,6 @@ export async function registerRoutes(
         await storage.updateChallengePrizePool(challengeId, entryFee);
       }
 
-      const entry = await storage.joinChallenge(challengeId, userId);
       res.json({ success: true, entry });
     } catch (err) {
       console.error("Failed to join challenge:", err);

@@ -7,6 +7,7 @@ import { Navigation } from "@/components/Navigation";
 import Home from "@/pages/Home";
 import Play from "@/pages/Play";
 import Tournaments from "@/pages/Tournaments";
+import Challenges from "@/pages/Challenges";
 import Community from "@/pages/Community";
 import News from "@/pages/News";
 import Wallet from "@/pages/Wallet";
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/" component={Home}/>
       <Route path="/play" component={Play}/>
       <Route path="/tournaments" component={Tournaments}/>
+      <Route path="/challenges" component={Challenges}/>
       <Route path="/community" component={Community}/>
       <Route path="/news" component={News}/>
       {/* Route for individual news not fully implemented in MVP but placeholder exists */}
