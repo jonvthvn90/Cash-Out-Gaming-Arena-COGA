@@ -55,7 +55,8 @@ const GAME_METRICS: Record<string, string[]> = {
   lol: ["kills", "assists", "xp"],
   rocketleague: ["goals", "assists", "score"],
   brawlstars: ["kills", "wins", "score"],
-  battlefield6: ["kills", "score"]
+  battlefield6: ["kills", "score"],
+  rainbow6: ["kills", "wins", "assists"]
 };
 
 const TIER_PRIZES = [5, 10, 20, 50];

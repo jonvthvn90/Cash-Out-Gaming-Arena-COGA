@@ -204,6 +204,16 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
     description: 'Large-scale warfare',
     verificationRequired: ['twitch']
+  },
+  {
+    id: 'rainbow6',
+    name: 'Rainbow Six Siege',
+    category: 'tactical_shooter',
+    platforms: ['PC', 'PlayStation', 'Xbox'],
+    apiProvider: 'PandaScore',
+    apiAvailable: true,
+    imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
+    description: 'Tactical team-based shooter'
   }
 ];
 

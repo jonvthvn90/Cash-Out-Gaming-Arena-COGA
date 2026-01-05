@@ -7,7 +7,7 @@ export interface Match {
   format: "1v1" | "2v2" | "Tournament";
   entryFee: number;
   prizePool: number;
-  status: "open" | "live" | "completed";
+  status: "open" | "live" | "in_progress" | "completed";
   players: number;
   maxPlayers: number;
   startTime: string;

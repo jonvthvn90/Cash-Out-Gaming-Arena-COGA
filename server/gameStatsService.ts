@@ -213,7 +213,8 @@ function getPandaScoreSlug(gameId: string): string | null {
     'cod': 'codmw',
     'warzone': 'codmw',
     'pubg': 'pubg',
-    'rocketleague': 'rl'
+    'rocketleague': 'rl',
+    'rainbow6': 'r6siege'
   };
   return slugMap[gameId] || null;
 }

@@ -122,6 +122,56 @@ export async function registerRoutes(
     res.json(match);
   });
 
+  // Bets
+  app.post(api.bets.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.id;
+      
+      const input = api.bets.create.input.parse(req.body);
+      
+      // Validate user has sufficient balance
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+      
+      if (currentBalance < input.amount) {
+        return res.status(400).json({ message: "Insufficient balance for this bet" });
+      }
+      
+      // Deduct bet amount from wallet
+      await storage.updateUserProfile(userId, { balance: currentBalance - input.amount });
+      
+      // Create the bet
+      const bet = await storage.createBet({
+        ...input,
+        userId,
+      });
+      
+      // Log transaction
+      await storage.createTransaction({
+        userId,
+        type: 'bet_placed',
+        amount: input.amount,
+        status: 'completed',
+        description: input.matchId ? `Bet on match #${input.matchId}` : `Bet on tournament #${input.tournamentId}`
+      });
+      
+      res.status(201).json(bet);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.bets.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.id;
+    const bets = await storage.getUserBets(userId);
+    res.json(bets);
+  });
+
   // Tournaments
   app.get(api.tournaments.list.path, async (req, res) => {
     const user = req.user as any;
