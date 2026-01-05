@@ -14,6 +14,7 @@ import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, ge
 import { COMPETITION_RULES } from "./competitionRulesSeed";
 import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 import { startTournamentScheduler } from "./tournamentScheduler";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -22,6 +23,7 @@ export async function registerRoutes(
   // Auth Setup
   await setupAuth(app);
   registerAuthRoutes(app);
+  registerObjectStorageRoutes(app);
 
   // Games
   app.get(api.games.list.path, async (req, res) => {
