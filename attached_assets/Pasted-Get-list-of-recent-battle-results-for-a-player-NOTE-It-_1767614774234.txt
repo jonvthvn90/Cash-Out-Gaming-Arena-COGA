@@ -1,0 +1,201 @@
+Get list of recent battle results for a player. NOTE: It may take up to 30 minutes for a new battle to appear in the battlelog.
+
+Parameters
+Name	Description
+playerTag *
+string
+(path)
+Tag of the player.
+
+playerTag
+Execute
+Responses
+Response content type
+
+application/json
+Code	Description
+200	
+Successful response
+
+Example Value
+Model
+BattleList[Battle{
+battle	BattleResult{...}
+battleTime	string
+event	Event{...}
+}]
+400	
+Client provided incorrect parameters for the request.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+403	
+Access denied, either because of missing/incorrect credentials or used API token does not grant access to the requested resource.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+404	
+Resource was not found.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+429	
+Request was throttled, because amount of requests was above the threshold defined for the used API token.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+500	
+Unknown error happened when handling the request.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+503	
+Service is temprorarily unavailable because of maintenance.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+
+GET
+/players/{playerTag}
+Get player information
+Get information about a single player by player tag. Player tags can be found either in game or by from clan member list.
+
+Parameters
+Name	Description
+playerTag *
+string
+(path)
+Tag of the player.
+
+playerTag
+Execute
+Responses
+Response content type
+
+application/json
+Code	Description
+200	
+Successful response
+
+Example Value
+Model
+Player{
+club	PlayerClub{...}
+3vs3Victories	integer
+isQualifiedFromChampionshipChallenge	boolean
+icon	PlayerIcon{...}
+tag	string
+name	string
+trophies	integer
+expLevel	integer
+expPoints	integer
+highestTrophies	integer
+soloVictories	integer
+duoVictories	integer
+bestRoboRumbleTime	integer
+bestTimeAsBigBrawler	integer
+brawlers	BrawlerStatList[...]
+nameColor	string
+}
+400	
+Client provided incorrect parameters for the request.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+403	
+Access denied, either because of missing/incorrect credentials or used API token does not grant access to the requested resource.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+404	
+Resource was not found.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+429	
+Request was throttled, because amount of requests was above the threshold defined for the used API token.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+500	
+Unknown error happened when handling the request.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
+503	
+Service is temprorarily unavailable because of maintenance.
+
+Example Value
+Model
+ClientError{
+reason	string
+message	string
+type	string
+detail	{...}
+}
