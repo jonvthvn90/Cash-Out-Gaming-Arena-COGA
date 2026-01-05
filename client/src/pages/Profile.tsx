@@ -11,7 +11,7 @@ import {
   Twitter, MessageSquare, Target, Star, Shield,
   Edit, Settings
 } from "lucide-react";
-import { SiDiscord, SiPlaystation, SiSteam, SiEpicgames } from "react-icons/si";
+import { SiDiscord, SiPlaystation, SiSteam, SiEpicgames, SiInstagram, SiTiktok } from "react-icons/si";
 import { Gamepad } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,6 +26,8 @@ interface UserProfile {
   avatarUrl?: string;
   twitterHandle?: string;
   discordId?: string;
+  instagramHandle?: string;
+  tiktokHandle?: string;
   psnId?: string;
   xboxGamertag?: string;
   steamId?: string;
@@ -263,6 +265,26 @@ export default function ProfilePage() {
                 </div>
                 <span className="text-sm text-white font-medium">
                   {profile?.discordId || <span className="text-muted-foreground italic">Not linked</span>}
+                </span>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3">
+                  <SiInstagram className="w-5 h-5 text-pink-500" />
+                  <span className="text-sm text-muted-foreground">Instagram</span>
+                </div>
+                <span className="text-sm text-white font-medium">
+                  {profile?.instagramHandle ? `@${profile.instagramHandle}` : <span className="text-muted-foreground italic">Not linked</span>}
+                </span>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3">
+                  <SiTiktok className="w-5 h-5" />
+                  <span className="text-sm text-muted-foreground">TikTok</span>
+                </div>
+                <span className="text-sm text-white font-medium">
+                  {profile?.tiktokHandle ? `@${profile.tiktokHandle}` : <span className="text-muted-foreground italic">Not linked</span>}
                 </span>
               </div>
               

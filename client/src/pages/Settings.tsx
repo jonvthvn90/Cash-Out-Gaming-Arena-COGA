@@ -12,7 +12,7 @@ import {
   Settings as SettingsIcon, User, Gamepad2, Bell, Shield,
   Save, Loader2, Check
 } from "lucide-react";
-import { SiPlaystation, SiSteam, SiEpicgames, SiDiscord } from "react-icons/si";
+import { SiPlaystation, SiSteam, SiEpicgames, SiDiscord, SiInstagram, SiTiktok } from "react-icons/si";
 import { Gamepad } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -24,6 +24,8 @@ interface UserProfile {
   bio?: string;
   twitterHandle?: string;
   discordId?: string;
+  instagramHandle?: string;
+  tiktokHandle?: string;
   psnId?: string;
   xboxGamertag?: string;
   steamId?: string;
@@ -206,6 +208,42 @@ export default function SettingsPage() {
                       className="bg-white/5 border-white/10"
                       data-testid="input-discord"
                     />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="instagram" className="flex items-center gap-2">
+                      <SiInstagram className="w-4 h-4 text-pink-500" />
+                      Instagram Handle
+                    </Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">@</span>
+                      <Input
+                        id="instagram"
+                        placeholder="username"
+                        value={getValue("instagramHandle")}
+                        onChange={(e) => handleChange("instagramHandle", e.target.value)}
+                        className="pl-8 bg-white/5 border-white/10"
+                        data-testid="input-instagram"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="tiktok" className="flex items-center gap-2">
+                      <SiTiktok className="w-4 h-4" />
+                      TikTok Handle
+                    </Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">@</span>
+                      <Input
+                        id="tiktok"
+                        placeholder="username"
+                        value={getValue("tiktokHandle")}
+                        onChange={(e) => handleChange("tiktokHandle", e.target.value)}
+                        className="pl-8 bg-white/5 border-white/10"
+                        data-testid="input-tiktok"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

@@ -14,6 +14,8 @@ export const usersExtended = pgTable("users_extended", {
   avatarUrl: text("avatar_url"),
   twitterHandle: varchar("twitter_handle", { length: 50 }),
   discordId: varchar("discord_id", { length: 50 }),
+  instagramHandle: varchar("instagram_handle", { length: 50 }),
+  tiktokHandle: varchar("tiktok_handle", { length: 50 }),
   xp: integer("xp").default(0),
   // Game platform linking for API integration
   psnId: varchar("psn_id", { length: 50 }),
