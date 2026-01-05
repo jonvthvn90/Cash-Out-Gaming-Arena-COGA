@@ -129,7 +129,7 @@ export async function seedHourlyTournaments(): Promise<number> {
           prizePoolBase: 500,
           prizePoolCurrent: 500,
           prizePoolCap: 8000,
-          entryFee: 50,
+          entryFee: 350,
           entryContribution: 75,
           joinCutoffMinutes: 60,
           minPlayers: 2,

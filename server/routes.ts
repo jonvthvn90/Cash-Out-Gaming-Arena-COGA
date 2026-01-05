@@ -196,7 +196,7 @@ export async function registerRoutes(
       }
       
       // Entry fee (platform takes $0.50 as fee)
-      const entryFee = tournament.entryFee || 50;
+      const entryFee = tournament.entryFee || 350;
       const profile = await storage.getUserProfile(userId);
       const currentBalance = profile?.balance || 0;
       
