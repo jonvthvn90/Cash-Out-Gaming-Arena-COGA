@@ -226,8 +226,24 @@ export async function registerRoutes(
 
   // News & Memes
   app.get(api.news.list.path, async (req, res) => {
-    const news = await storage.getNews();
-    res.json(news);
+    try {
+      const aggregatedNews = await getAggregatedNews();
+      const formattedNews = aggregatedNews.slice(0, 20).map((item, index) => ({
+        id: index + 1,
+        title: item.title,
+        content: item.content,
+        imageUrl: item.imageUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
+        source: item.source,
+        isMeme: false,
+        publishedAt: item.pubDate,
+        link: item.link
+      }));
+      res.json(formattedNews);
+    } catch (error) {
+      console.error('News aggregation error:', error);
+      const news = await storage.getNews();
+      res.json(news);
+    }
   });
 
   app.get(api.news.memes.path, async (req, res) => {

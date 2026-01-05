@@ -252,8 +252,8 @@ export default function Challenges() {
                   API Ready
                 </Badge>
               ) : (
-                <Badge variant="outline" className="text-xs">
-                  Screenshot Verify
+                <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/50">
+                  Twitch Required
                 </Badge>
               )}
               {game.platforms.includes("Mobile") && <Smartphone className="w-3 h-3 text-muted-foreground" />}
@@ -389,16 +389,16 @@ export default function Challenges() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Proof URL (Screenshot/Clip)</Label>
+                      <Label>Twitch VOD or Clip URL</Label>
                       <Input
                         type="url"
                         value={proofUrl}
                         onChange={(e) => setProofUrl(e.target.value)}
-                        placeholder="https://..."
+                        placeholder="https://twitch.tv/videos/..."
                         className="bg-background border-white/10"
                         data-testid="input-proof-url"
                       />
-                      <p className="text-xs text-muted-foreground">Required for verification</p>
+                      <p className="text-xs text-muted-foreground">Stream your gameplay for verification</p>
                     </div>
                     <Button
                       className="w-full"
