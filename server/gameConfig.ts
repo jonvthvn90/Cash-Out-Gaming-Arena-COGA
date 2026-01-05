@@ -10,39 +10,43 @@ export interface GameConfig {
   apiAvailable: boolean;
   imageUrl: string;
   description: string;
+  apiNotes?: string;
 }
 
 export const SUPPORTED_GAMES: GameConfig[] = [
-  // Sports Games - No public APIs available
+  // Sports Games - Third-party APIs available
   {
     id: 'madden',
     name: 'Madden NFL',
     category: 'sports',
     platforms: ['PlayStation', 'Xbox', 'PC'],
-    apiProvider: null,
-    apiAvailable: false,
+    apiProvider: 'SportsDataIO',
+    apiAvailable: true,
     imageUrl: 'https://images.unsplash.com/photo-1566577739112-5180d4bf9390?auto=format&fit=crop&w=800',
-    description: 'NFL football simulation'
+    description: 'NFL football simulation',
+    apiNotes: 'Uses SportsDataIO for real NFL stats, Madden Analytics for game ratings'
   },
   {
     id: 'nba2k',
     name: 'NBA 2K',
     category: 'sports',
     platforms: ['PlayStation', 'Xbox', 'PC', 'Switch'],
-    apiProvider: null,
-    apiAvailable: false,
+    apiProvider: 'NBA2KAPI',
+    apiAvailable: true,
     imageUrl: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800',
-    description: 'NBA basketball simulation'
+    description: 'NBA basketball simulation',
+    apiNotes: 'NBA2KAPI.com for player ratings, nba_api for real NBA stats'
   },
   {
     id: 'eafc',
     name: 'EA FC',
     category: 'sports',
     platforms: ['PlayStation', 'Xbox', 'PC', 'Switch'],
-    apiProvider: null,
-    apiAvailable: false,
+    apiProvider: 'FC25API',
+    apiAvailable: true,
     imageUrl: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800',
-    description: 'Soccer/Football simulation'
+    description: 'Soccer/Football simulation',
+    apiNotes: 'Community API at api.msmc.cc/fc25, FutDB for Ultimate Team'
   },
   {
     id: 'mlbtheshow',

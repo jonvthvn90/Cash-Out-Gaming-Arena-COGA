@@ -29,10 +29,10 @@
 | Call of Duty | Available | PandaScore |
 | PUBG | Available | PandaScore |
 | Warzone | Available | PandaScore |
-| Brawl Stars | Available | Supercell |
-| Madden NFL | Manual Entry | None |
-| NBA 2K | Manual Entry | None |
-| EA FC | Manual Entry | None |
+| Brawl Stars | Available | Supercell API |
+| Madden NFL | Available | SportsDataIO |
+| NBA 2K | Available | NBA2KAPI |
+| EA FC | Available | FC25 Community API |
 | MLB The Show | Manual Entry | None |
 | Street Fighter 6 | Manual Entry | None |
 | Mortal Kombat 1 | Manual Entry | None |

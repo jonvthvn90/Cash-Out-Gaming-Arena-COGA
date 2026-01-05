@@ -1,5 +1,5 @@
 // Game Stats Service - Fetches player/match stats from various APIs
-// Supports: PandaScore (esports), Brawl Stars API (Supercell)
+// Supports: PandaScore (esports), Brawl Stars API (Supercell), NBA2KAPI, FC25 API
 
 import { SUPPORTED_GAMES, getGameById } from './gameConfig';
 
@@ -216,6 +216,97 @@ function getPandaScoreSlug(gameId: string): string | null {
     'rocketleague': 'rl'
   };
   return slugMap[gameId] || null;
+}
+
+// NBA 2K API (nba2kapi.com) - Player ratings and stats
+const NBA2K_BASE = 'https://api.nba2kdb.com';
+
+async function fetchNBA2K(endpoint: string): Promise<any> {
+  const apiKey = process.env.NBA2K_API_KEY;
+  const cacheKey = `nba2k:${endpoint}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const headers: Record<string, string> = { 'Accept': 'application/json' };
+    if (apiKey) headers['X-API-Key'] = apiKey;
+    
+    const response = await fetch(`${NBA2K_BASE}${endpoint}`, { headers });
+    if (!response.ok) return null;
+    
+    const data = await response.json();
+    setCache(cacheKey, data);
+    return data;
+  } catch (error) {
+    console.error('NBA 2K API error:', error);
+    return null;
+  }
+}
+
+export async function getNBA2KPlayer(slug: string): Promise<PlayerStats | null> {
+  const data = await fetchNBA2K(`/players/slug/${slug}`);
+  if (!data) return null;
+
+  return {
+    playerId: data.id || slug,
+    playerName: data.name || slug,
+    gameId: 'nba2k',
+    stats: {
+      overall: data.overall,
+      position: data.position,
+      team: data.team,
+      attributes: data.attributes
+    },
+    lastUpdated: new Date().toISOString()
+  };
+}
+
+// EA FC Player API (Community API)
+const EAFC_BASE = 'https://api.msmc.cc/api/fc25';
+
+async function fetchEAFC(endpoint: string): Promise<any> {
+  const cacheKey = `eafc:${endpoint}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(`${EAFC_BASE}${endpoint}`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!response.ok) return null;
+    
+    const data = await response.json();
+    setCache(cacheKey, data);
+    return data;
+  } catch (error) {
+    console.error('EA FC API error:', error);
+    return null;
+  }
+}
+
+export async function getEAFCPlayer(name: string): Promise<PlayerStats | null> {
+  const encodedName = encodeURIComponent(name);
+  const data = await fetchEAFC(`/player/name/${encodedName}`);
+  if (!data) return null;
+
+  return {
+    playerId: data.id || name,
+    playerName: data.name || name,
+    gameId: 'eafc',
+    stats: {
+      overall: data.rating || data.overall,
+      position: data.position,
+      club: data.club,
+      nation: data.nation,
+      pace: data.pace,
+      shooting: data.shooting,
+      passing: data.passing,
+      dribbling: data.dribbling,
+      defending: data.defending,
+      physical: data.physical
+    },
+    lastUpdated: new Date().toISOString()
+  };
 }
 
 // Get all supported games info

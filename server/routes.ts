@@ -10,7 +10,7 @@ import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./payp
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
 import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
-import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer } from "./gameStatsService";
+import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer } from "./gameStatsService";
 import { COMPETITION_RULES } from "./competitionRulesSeed";
 
 export async function registerRoutes(
@@ -188,6 +188,30 @@ export async function registerRoutes(
       res.json(stats);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch player stats" });
+    }
+  });
+
+  app.get("/api/nba2k/player/:slug", async (req, res) => {
+    try {
+      const stats = await getNBA2KPlayer(req.params.slug);
+      if (!stats) {
+        return res.status(404).json({ error: "Player not found" });
+      }
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch NBA 2K player" });
+    }
+  });
+
+  app.get("/api/eafc/player/:name", async (req, res) => {
+    try {
+      const stats = await getEAFCPlayer(req.params.name);
+      if (!stats) {
+        return res.status(404).json({ error: "Player not found" });
+      }
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch EA FC player" });
     }
   });
 

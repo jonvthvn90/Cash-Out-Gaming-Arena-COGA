@@ -1,21 +1,23 @@
 // Competition Rules Seed Data
 // Rules sourced from 1v1Me, Players Lounge, Repeat.gg, Checkmate Gaming
+// Updated January 2025 with latest platform rules
 
 import type { InsertCompetitionRule } from "@shared/schema";
 
 export const COMPETITION_RULES: InsertCompetitionRule[] = [
-  // 1v1Me Rules
+  // 1v1Me Rules (Now focused on esports staking as of Nov 2024)
   {
     organizer: "1v1me",
     gameId: "madden",
-    format: "1v1",
-    title: "Madden NFL 1v1 Wager Match Rules",
-    description: "Official 1v1Me rules for Madden NFL head-to-head wager matches",
+    format: "staking",
+    title: "Madden NFL Esports Staking Rules",
+    description: "Official 1v1Me rules for Madden NFL esports staking matches. Note: Wagering discontinued Nov 2024, now staking only.",
     eligibility: {
       minAge: 18,
       regions: ["US", "CA"],
-      accountRequirements: ["Verified PSN/Xbox account", "Linked payment method"],
-      wagersEnabled: true
+      accountRequirements: ["Verified age and location", "1v1Me account"],
+      stakingModel: true,
+      note: "Staking is backing professional gamers, not playing yourself"
     },
     matchSettings: {
       quarters: 6,
@@ -24,68 +26,74 @@ export const COMPETITION_RULES: InsertCompetitionRule[] = [
       injuries: "Off",
       weatherConditions: "Off",
       playbooks: "Any",
-      customTeams: false
+      customTeams: false,
+      liveRefereeMonitored: true
     },
     scoringRules: {
       winCondition: "Higher score at end of game",
       tiebreaker: "Overtime",
-      proofRequired: ["Final score screenshot", "Game history verification"]
+      proofRequired: ["Live referee verification", "Game history"],
+      resultsReview: "Trained referees review all matches"
     },
     disputeProcess: {
-      timeToDispute: "30 minutes",
-      requiredEvidence: ["Screenshots", "Video clip if available"],
+      timeToDispute: "Immediate - monitored live",
+      requiredEvidence: ["Referee observation", "Screenshots if needed"],
       resolution: "Admin review within 24 hours"
     },
     prizeInfo: {
-      wagersMin: 5,
-      wagersMax: 500,
-      platformFee: "10%"
+      minStake: 1,
+      platformFee: "Variable based on match",
+      payoutMethod: "Account wallet"
     }
   },
   {
     organizer: "1v1me",
     gameId: "nba2k",
-    format: "1v1",
-    title: "NBA 2K 1v1 Wager Match Rules",
-    description: "Official 1v1Me rules for NBA 2K head-to-head wager matches",
+    format: "staking",
+    title: "NBA 2K Esports Staking Rules",
+    description: "Official 1v1Me rules for NBA 2K esports staking. Note: Wagering discontinued Nov 2024, now staking only.",
     eligibility: {
       minAge: 18,
       regions: ["US", "CA"],
-      accountRequirements: ["Verified PSN/Xbox account", "Linked payment method"]
+      accountRequirements: ["Verified age and location", "1v1Me account"],
+      stakingModel: true,
+      note: "Staking is backing professional gamers, not playing yourself"
     },
     matchSettings: {
       quarterLength: "5 minutes",
       difficulty: "Superstar",
       allowQuits: false,
       gameMode: "Play Now Online",
-      teamRatings: "Any"
+      teamRatings: "Any",
+      liveRefereeMonitored: true
     },
     scoringRules: {
       winCondition: "Higher score at end of regulation or overtime",
       quitRules: "Quitting forfeits the match",
-      proofRequired: ["Final score screenshot"]
+      proofRequired: ["Live referee verification"]
     },
     disputeProcess: {
-      timeToDispute: "30 minutes",
-      requiredEvidence: ["Screenshots", "Video evidence for major disputes"],
+      timeToDispute: "Immediate - monitored live",
+      requiredEvidence: ["Referee observation"],
       resolution: "Admin review within 24 hours"
     },
     prizeInfo: {
-      wagersMin: 5,
-      wagersMax: 500,
-      platformFee: "10%"
+      minStake: 1,
+      platformFee: "Variable based on match",
+      payoutMethod: "Account wallet"
     }
   },
   {
     organizer: "1v1me",
     gameId: "eafc",
-    format: "1v1",
-    title: "EA FC 1v1 Wager Match Rules",
-    description: "Official 1v1Me rules for EA FC head-to-head wager matches",
+    format: "staking",
+    title: "EA FC Esports Staking Rules",
+    description: "Official 1v1Me rules for EA FC esports staking. Note: Wagering discontinued Nov 2024, now staking only.",
     eligibility: {
       minAge: 18,
       regions: ["Worldwide"],
-      accountRequirements: ["Verified PSN/Xbox/PC account"]
+      accountRequirements: ["Verified age and location", "1v1Me account"],
+      stakingModel: true
     },
     matchSettings: {
       halfLength: "6 minutes",
@@ -93,7 +101,8 @@ export const COMPETITION_RULES: InsertCompetitionRule[] = [
       gameMode: "Online Friendlies",
       teamRestrictions: "Real teams only, no custom",
       weather: "Clear",
-      stadium: "Neutral"
+      stadium: "Neutral",
+      liveRefereeMonitored: true
     },
     scoringRules: {
       winCondition: "Higher score at end of 90 minutes + extra time",
@@ -101,34 +110,37 @@ export const COMPETITION_RULES: InsertCompetitionRule[] = [
       ownGoal: "Counts for opponent"
     },
     disputeProcess: {
-      timeToDispute: "30 minutes",
+      timeToDispute: "Immediate - monitored live",
       resolution: "Admin review"
     },
     prizeInfo: {
-      wagersMin: 5,
-      wagersMax: 500,
-      platformFee: "10%"
+      minStake: 1,
+      platformFee: "Variable based on match",
+      payoutMethod: "Account wallet"
     }
   },
 
-  // Players Lounge Rules
+  // Players Lounge Rules (Updated with 2025 Fair Play Policy)
   {
     organizer: "playerslounge",
     gameId: "cod",
     format: "1v1",
-    title: "Call of Duty 1v1 Ladder Match Rules",
-    description: "Players Lounge official rules for CoD competitive matches",
+    title: "Call of Duty 1v1 Match Rules",
+    description: "Players Lounge official rules for CoD competitive matches with Fair Play Policy (effective Jan 1, 2025)",
     eligibility: {
       minAge: 18,
       regions: ["US", "CA", "UK", "EU"],
-      accountRequirements: ["Linked Activision account", "Battle.net or console verified"]
+      accountRequirements: ["Linked Activision account", "Battle.net or console verified"],
+      restrictedStates: ["AZ", "AR", "CT", "DE", "FL", "IN", "LA", "MD", "MN", "MT", "SC", "SD", "TN", "WY"]
     },
     matchSettings: {
       mode: "Search and Destroy",
       rounds: 11,
       mapVoting: "Coin flip winner chooses map/side",
       timeBetweenRounds: "5 seconds",
-      allowedWeapons: "All base weapons, no exploit attachments"
+      allowedWeapons: "All base weapons, no exploit attachments",
+      streamingRequired: "For applicable matches - 720p minimum",
+      vodRetention: "7 days public"
     },
     scoringRules: {
       winCondition: "First to 6 rounds",
@@ -137,8 +149,13 @@ export const COMPETITION_RULES: InsertCompetitionRule[] = [
     },
     disputeProcess: {
       timeToDispute: "15 minutes post-match",
-      requiredEvidence: ["Theater mode recording", "Screenshots"],
-      escalation: "Tier 2 support within 48 hours"
+      requiredEvidence: ["Video evidence is strongest", "Theater mode recording", "Screenshots"],
+      escalation: "support@playerslounge.co",
+      note: "Admin decisions are final",
+      fairPlayPolicy: {
+        prohibitedConduct: ["Cheating tools", "Exploits", "Smurfing", "Collusion", "Match fixing"],
+        enforcement: "Account suspension or permanent ban"
+      }
     },
     prizeInfo: {
       entryFees: [5, 10, 25, 50, 100],
@@ -179,18 +196,20 @@ export const COMPETITION_RULES: InsertCompetitionRule[] = [
     }
   },
 
-  // Repeat.gg Rules
+  // Repeat.gg Rules (Updated 2025)
   {
     organizer: "repeatgg",
     gameId: "valorant",
     format: "tournament",
     title: "Valorant Daily Tournament Rules",
-    description: "Repeat.gg official tournament rules for Valorant competitions",
+    description: "Repeat.gg official tournament rules for Valorant competitions (2025 update: 2 daily tournaments per game, 5 games counted)",
     eligibility: {
-      minAge: 16,
+      minAge: 13,
+      minAgeForCash: 18,
+      minAgeNote: "19 in Alabama and Nebraska",
       regions: ["NA", "EU", "APAC"],
-      accountRequirements: ["Riot account linked", "Email verified"],
-      rankRequirements: "Any rank eligible"
+      accountRequirements: ["Game ID linked to Repeat.gg account", "Email verified", "No smurf accounts"],
+      rankRequirements: "Tournament-specific, only one rank-restricted tournament at a time"
     },
     matchSettings: {
       mode: "Standard Competitive",
