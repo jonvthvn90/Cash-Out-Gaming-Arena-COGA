@@ -146,19 +146,25 @@ export const tournamentParticipants = pgTable("tournament_participants", {
   joinedAt: timestamp("joined_at").defaultNow(),
 });
 
-// Challenges - Solo high score competitions (like Players Lounge)
+// Challenges - Tiered progression challenges with AI-generated goals
 export const challenges = pgTable("challenges", {
   id: serial("id").primaryKey(),
   gameId: text("game_id").notNull(), // References gameConfig id (string)
   name: text("name").notNull(),
   description: text("description"),
   metric: text("metric").notNull(), // 'kills', 'xp', 'points', 'score'
-  entryFee: integer("entry_fee").notNull().default(500), // Entry fee in cents (default $5)
-  prizePool: integer("prize_pool").notNull().default(0), // Accumulated from entries
-  startTime: timestamp("start_time").notNull(),
-  endTime: timestamp("end_time").notNull(),
-  status: text("status").notNull().default("upcoming"), // 'upcoming', 'active', 'completed'
-  maxEntries: integer("max_entries").default(100),
+  entryFee: integer("entry_fee").notNull().default(300), // $3 entry fee
+  // Tier targets (AI-generated goals for each tier)
+  tier1Target: integer("tier1_target").notNull(), // Target for $5 prize
+  tier2Target: integer("tier2_target").notNull(), // Target for $10 prize
+  tier3Target: integer("tier3_target").notNull(), // Target for $20 prize
+  tier4Target: integer("tier4_target").notNull(), // Target for $50 prize
+  // Tier descriptions (AI-generated challenge descriptions)
+  tier1Description: text("tier1_description"),
+  tier2Description: text("tier2_description"),
+  tier3Description: text("tier3_description"),
+  tier4Description: text("tier4_description"),
+  status: text("status").notNull().default("active"), // 'active', 'inactive'
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -166,16 +172,20 @@ export const insertChallengeSchema = createInsertSchema(challenges);
 export type Challenge = typeof challenges.$inferSelect;
 export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
 
-// Challenge Entries - User participation and scores
+// Challenge Entries - User participation and tier completion
 export const challengeEntries = pgTable("challenge_entries", {
   id: serial("id").primaryKey(),
   challengeId: integer("challenge_id").notNull(),
   userId: text("user_id").notNull(),
-  score: integer("score").default(0), // The submitted score
-  verified: boolean("verified").default(false), // Whether score was verified via API
-  proofUrl: text("proof_url"), // Screenshot or clip URL for manual verification
-  submittedAt: timestamp("submitted_at"),
+  currentScore: integer("current_score").default(0), // Current progress
+  tier1Completed: boolean("tier1_completed").default(false), // $5 earned
+  tier2Completed: boolean("tier2_completed").default(false), // $10 earned
+  tier3Completed: boolean("tier3_completed").default(false), // $20 earned
+  tier4Completed: boolean("tier4_completed").default(false), // $50 earned
+  totalEarned: integer("total_earned").default(0), // Total prize money earned (in cents)
+  proofUrl: text("proof_url"), // Screenshot or clip URL
   joinedAt: timestamp("joined_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
 });
 
 export const insertChallengeEntrySchema = createInsertSchema(challengeEntries);
