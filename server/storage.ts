@@ -388,6 +388,101 @@ export class DatabaseStorage implements IStorage {
       ));
     return participant;
   }
+
+  // Admin Tournament Management
+  async createTournament(data: any): Promise<Tournament> {
+    const [tournament] = await db.insert(tournaments).values(data).returning();
+    return tournament;
+  }
+
+  async updateTournament(id: number, data: any): Promise<Tournament> {
+    const [updated] = await db.update(tournaments).set(data).where(eq(tournaments.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTournament(id: number): Promise<void> {
+    await db.delete(tournaments).where(eq(tournaments.id, id));
+  }
+
+  // Admin Blog Management
+  async updateNews(id: number, data: any): Promise<News> {
+    const [updated] = await db.update(news).set(data).where(eq(news.id, id)).returning();
+    return updated;
+  }
+
+  async deleteNews(id: number): Promise<void> {
+    await db.delete(news).where(eq(news.id, id));
+  }
+
+  // Admin Forum Management
+  async createForumCategory(data: any): Promise<ForumCategory> {
+    const [category] = await db.insert(forumCategories).values(data).returning();
+    return category;
+  }
+
+  async deleteForumCategory(id: number): Promise<void> {
+    await db.delete(forumCategories).where(eq(forumCategories.id, id));
+  }
+
+  // Admin Payout Management
+  async getPendingPayouts(): Promise<Transaction[]> {
+    return await db.select().from(transactions)
+      .where(and(eq(transactions.type, 'withdrawal'), eq(transactions.status, 'pending')))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async approveTransaction(id: number): Promise<void> {
+    await db.update(transactions).set({ status: 'completed' }).where(eq(transactions.id, id));
+  }
+
+  async rejectTransaction(id: number): Promise<void> {
+    const [tx] = await db.select().from(transactions).where(eq(transactions.id, id));
+    if (tx) {
+      await db.update(transactions).set({ status: 'failed' }).where(eq(transactions.id, id));
+      const profile = await this.getUserProfile(tx.userId);
+      if (profile) {
+        await this.updateUserProfile(tx.userId, { balance: (profile.balance || 0) + tx.amount });
+      }
+    }
+  }
+
+  // Admin Game Management
+  async createGame(data: any): Promise<Game> {
+    const [game] = await db.insert(games).values(data).returning();
+    return game;
+  }
+
+  async deleteGame(id: string): Promise<void> {
+    await db.delete(games).where(eq(games.id, parseInt(id)));
+  }
+
+  // Admin Match Management
+  async verifyMatch(id: number, winnerId: string): Promise<Match> {
+    const [updated] = await db.update(matches)
+      .set({ winnerId, status: 'completed' })
+      .where(eq(matches.id, id))
+      .returning();
+    return updated;
+  }
+
+  async cancelMatch(id: number): Promise<void> {
+    const [match] = await db.select().from(matches).where(eq(matches.id, id));
+    if (match) {
+      await db.update(matches).set({ status: 'cancelled' }).where(eq(matches.id, id));
+      if (match.wagerAmount && match.wagerAmount > 0) {
+        const p1Profile = await this.getUserProfile(match.player1Id);
+        if (p1Profile) {
+          await this.updateUserProfile(match.player1Id, { balance: (p1Profile.balance || 0) + match.wagerAmount });
+        }
+        if (match.player2Id) {
+          const p2Profile = await this.getUserProfile(match.player2Id);
+          if (p2Profile) {
+            await this.updateUserProfile(match.player2Id, { balance: (p2Profile.balance || 0) + match.wagerAmount });
+          }
+        }
+      }
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

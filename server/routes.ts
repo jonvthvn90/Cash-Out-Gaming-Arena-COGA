@@ -711,6 +711,254 @@ export async function registerRoutes(
     }
   });
 
+  // Admin Tournament Management
+  app.post("/api/admin/tournaments", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const tournament = await storage.createTournament(req.body);
+      res.status(201).json(tournament);
+    } catch (err) {
+      console.error("Failed to create tournament:", err);
+      res.status(500).json({ message: "Failed to create tournament" });
+    }
+  });
+
+  app.patch("/api/admin/tournaments/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const tournament = await storage.updateTournament(Number(req.params.id), req.body);
+      res.json(tournament);
+    } catch (err) {
+      console.error("Failed to update tournament:", err);
+      res.status(500).json({ message: "Failed to update tournament" });
+    }
+  });
+
+  app.delete("/api/admin/tournaments/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.deleteTournament(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to delete tournament:", err);
+      res.status(500).json({ message: "Failed to delete tournament" });
+    }
+  });
+
+  // Admin Blog Management
+  app.post("/api/admin/blog", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const post = await storage.createNews(req.body);
+      res.status(201).json(post);
+    } catch (err) {
+      console.error("Failed to create blog post:", err);
+      res.status(500).json({ message: "Failed to create post" });
+    }
+  });
+
+  app.patch("/api/admin/blog/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const post = await storage.updateNews(Number(req.params.id), req.body);
+      res.json(post);
+    } catch (err) {
+      console.error("Failed to update blog post:", err);
+      res.status(500).json({ message: "Failed to update post" });
+    }
+  });
+
+  app.delete("/api/admin/blog/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.deleteNews(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to delete blog post:", err);
+      res.status(500).json({ message: "Failed to delete post" });
+    }
+  });
+
+  // Admin Forum Management
+  app.post("/api/admin/forum/categories", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const category = await storage.createForumCategory(req.body);
+      res.status(201).json(category);
+    } catch (err) {
+      console.error("Failed to create forum category:", err);
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  app.delete("/api/admin/forum/categories/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.deleteForumCategory(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to delete forum category:", err);
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Admin Payout Management
+  app.get("/api/admin/pending-payouts", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const transactions = await storage.getPendingPayouts();
+      res.json(transactions);
+    } catch (err) {
+      console.error("Failed to get pending payouts:", err);
+      res.status(500).json({ message: "Failed to get payouts" });
+    }
+  });
+
+  app.post("/api/admin/payouts/:id/approve", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.approveTransaction(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to approve payout:", err);
+      res.status(500).json({ message: "Failed to approve payout" });
+    }
+  });
+
+  app.post("/api/admin/payouts/:id/reject", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.rejectTransaction(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to reject payout:", err);
+      res.status(500).json({ message: "Failed to reject payout" });
+    }
+  });
+
+  // Admin User Ban
+  app.post("/api/admin/users/:id/ban", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.updateUserProfile(req.params.id, { role: 'banned' });
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to ban user:", err);
+      res.status(500).json({ message: "Failed to ban user" });
+    }
+  });
+
+  // Admin Game Management
+  app.post("/api/admin/games", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const game = await storage.createGame(req.body);
+      res.status(201).json(game);
+    } catch (err) {
+      console.error("Failed to add game:", err);
+      res.status(500).json({ message: "Failed to add game" });
+    }
+  });
+
+  app.delete("/api/admin/games/:id", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.deleteGame(req.params.id);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to remove game:", err);
+      res.status(500).json({ message: "Failed to remove game" });
+    }
+  });
+
+  // Admin Match Management
+  app.post("/api/admin/matches/:id/verify", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      const { winnerId } = req.body;
+      const match = await storage.verifyMatch(Number(req.params.id), winnerId);
+      res.json(match);
+    } catch (err) {
+      console.error("Failed to verify match:", err);
+      res.status(500).json({ message: "Failed to verify match" });
+    }
+  });
+
+  app.post("/api/admin/matches/:id/cancel", isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const profile = await storage.getUserProfile(user.id);
+    if (profile?.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    try {
+      await storage.cancelMatch(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Failed to cancel match:", err);
+      res.status(500).json({ message: "Failed to cancel match" });
+    }
+  });
+
   // Forum
   app.get(api.forum.categories.path, async (req, res) => {
     const categories = await storage.getForumCategories();
