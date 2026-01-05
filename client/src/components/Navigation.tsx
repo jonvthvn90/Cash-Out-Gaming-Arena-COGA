@@ -3,12 +3,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { 
   Gamepad2, 
-  Trophy, 
   LogOut, 
   Menu,
-  Wallet,
-  DollarSign,
-  ChevronDown
+  Wallet
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -31,13 +28,10 @@ export function Navigation() {
     enabled: !!user,
   });
 
-  const mainLinks = [
-    { href: "/play", label: "Play", icon: Gamepad2 },
-    { href: "/wager", label: "Wager", icon: DollarSign },
-    { href: "/tournaments", label: "Tournaments", icon: Trophy },
-  ];
-
-  const moreLinks = [
+  const allLinks = [
+    { href: "/play", label: "Play" },
+    { href: "/wager", label: "Wager" },
+    { href: "/tournaments", label: "Tournaments" },
     { href: "/challenges", label: "Challenges" },
     { href: "/news", label: "News" },
     { href: "/blog", label: "Blog" },
@@ -62,13 +56,13 @@ export function Navigation() {
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
-            {mainLinks.map((link) => (
+          <div className="hidden lg:flex items-center gap-1 flex-1 justify-center">
+            {allLinks.map((link) => (
               <Link 
                 key={link.href} 
                 href={link.href}
                 className={`
-                  px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                  px-3 py-2 rounded-lg text-sm font-medium transition-colors
                   ${isActive(link.href) 
                     ? "bg-primary/10 text-primary" 
                     : "text-muted-foreground hover:text-white hover:bg-muted/50"}
@@ -78,23 +72,6 @@ export function Navigation() {
                 {link.label}
               </Link>
             ))}
-            
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="px-4 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-white hover:bg-muted/50 transition-colors flex items-center gap-1">
-                  More <ChevronDown className="w-4 h-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-40">
-                {moreLinks.map((link) => (
-                  <DropdownMenuItem key={link.href} asChild>
-                    <Link href={link.href} className="cursor-pointer">
-                      {link.label}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
 
           {/* Right Side */}
@@ -159,7 +136,7 @@ export function Navigation() {
               </SheetTrigger>
               <SheetContent side="right" className="bg-card border-l border-border w-72">
                 <div className="flex flex-col space-y-2 mt-8">
-                  {[...mainLinks, ...moreLinks].map((link) => (
+                  {allLinks.map((link) => (
                     <Link 
                       key={link.href} 
                       href={link.href}
