@@ -93,12 +93,31 @@ export default function WalletPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("success") === "true") {
-      toast({
-        title: "Deposit Successful",
-        description: "Your funds have been added to your wallet.",
-      });
-      window.history.replaceState({}, "", "/wallet");
+    const sessionId = params.get("session_id");
+    
+    if (params.get("success") === "true" && sessionId) {
+      apiRequest("POST", "/api/stripe/verify-deposit", { sessionId })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            toast({
+              title: "Deposit Successful",
+              description: "Your funds have been added to your wallet.",
+            });
+            queryClient.invalidateQueries({ queryKey: ["/api/user/profile"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/user/transactions"] });
+          }
+        })
+        .catch(() => {
+          toast({
+            title: "Verification Issue",
+            description: "Please refresh the page to see your updated balance.",
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          window.history.replaceState({}, "", "/wallet");
+        });
     } else if (params.get("canceled") === "true") {
       toast({
         title: "Deposit Canceled",

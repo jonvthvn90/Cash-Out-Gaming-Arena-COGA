@@ -60,6 +60,7 @@ export interface IStorage {
   // Transactions
   getUserTransactions(userId: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  getTransactionByStripeId(stripeId: string): Promise<Transaction | undefined>;
 
   // Challenges
   getChallenges(): Promise<Challenge[]>;
@@ -303,6 +304,12 @@ export class DatabaseStorage implements IStorage {
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const [newTx] = await db.insert(transactions).values(transaction).returning();
     return newTx;
+  }
+
+  async getTransactionByStripeId(stripeId: string): Promise<Transaction | undefined> {
+    const [tx] = await db.select().from(transactions)
+      .where(eq(transactions.stripePaymentId, stripeId));
+    return tx;
   }
 
   // Challenges

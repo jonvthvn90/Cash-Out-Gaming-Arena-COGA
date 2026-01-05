@@ -1110,12 +1110,12 @@ export async function registerRoutes(
       const session = await stripeService.createDepositSession(
         customerId,
         amount,
-        userId, // Pass userId for metadata
-        `${baseUrl}/wallet?success=true`,
+        userId,
+        `${baseUrl}/wallet?success=true&session_id={CHECKOUT_SESSION_ID}`,
         `${baseUrl}/wallet?canceled=true`
       );
 
-      res.json({ url: session.url });
+      res.json({ url: session.url, sessionId: session.id });
     } catch (error: any) {
       console.error("Stripe session error:", error);
       res.status(500).json({ error: "Failed to create payment session" });
@@ -1153,6 +1153,62 @@ export async function registerRoutes(
     }
   });
 
+  // Verify and credit Stripe deposit
+  app.post("/api/stripe/verify-deposit", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.id;
+      const { sessionId } = req.body;
+      
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID required" });
+      }
+
+      // Check if this session was already processed
+      const existingTx = await storage.getTransactionByStripeId(sessionId);
+      if (existingTx) {
+        return res.json({ success: true, already_processed: true });
+      }
+
+      // Retrieve the session from Stripe
+      const session = await stripeService.retrieveSession(sessionId);
+      
+      if (session.payment_status !== 'paid') {
+        return res.status(400).json({ error: "Payment not completed" });
+      }
+
+      // Verify the user matches
+      if (session.metadata?.userId !== userId) {
+        return res.status(403).json({ error: "Session does not belong to this user" });
+      }
+
+      const amountCents = parseInt(session.metadata?.amountCents || '0', 10);
+      if (amountCents <= 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      // Credit the user's balance
+      const profile = await storage.getUserProfile(userId);
+      const newBalance = (profile?.balance || 0) + amountCents;
+      await storage.updateUserProfile(userId, { balance: newBalance });
+
+      // Record the transaction
+      await storage.createTransaction({
+        userId,
+        type: 'deposit',
+        amount: amountCents,
+        status: 'completed',
+        description: `Wallet deposit via Stripe`,
+        stripePaymentId: sessionId
+      });
+
+      res.json({ success: true, newBalance });
+    } catch (error: any) {
+      console.error("Deposit verification error:", error);
+      res.status(500).json({ error: "Failed to verify deposit" });
+    }
+  });
+
   // User Profile & Wallet Routes
   app.get("/api/user/profile", isAuthenticated, async (req, res) => {
     try {
@@ -1180,6 +1236,59 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Transactions fetch error:", error);
       res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.id;
+      const { bio, twitterHandle, discordId, psnId, xboxGamertag, steamId, epicGamesId, riotId, activisionId } = req.body;
+      
+      const updated = await storage.updateUserProfile(userId, {
+        bio,
+        twitterHandle,
+        discordId,
+        psnId,
+        xboxGamertag,
+        steamId,
+        epicGamesId,
+        riotId,
+        activisionId
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/users/:id/profile", async (req, res) => {
+    try {
+      const userId = req.params.id;
+      const profile = await storage.getUserProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json({
+        id: userId,
+        username: profile.username,
+        bio: profile.bio,
+        avatarUrl: profile.avatarUrl,
+        twitterHandle: profile.twitterHandle,
+        discordId: profile.discordId,
+        psnId: profile.psnId,
+        xboxGamertag: profile.xboxGamertag,
+        steamId: profile.steamId,
+        epicGamesId: profile.epicGamesId,
+        riotId: profile.riotId,
+        activisionId: profile.activisionId,
+        xp: profile.xp,
+        role: profile.role
+      });
+    } catch (error) {
+      console.error("Profile fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
     }
   });
 

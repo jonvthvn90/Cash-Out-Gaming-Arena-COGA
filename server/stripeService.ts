@@ -70,6 +70,12 @@ export class StripeService {
     return await getStripePublishableKey();
   }
 
+  // Retrieve checkout session to verify payment
+  async retrieveSession(sessionId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.checkout.sessions.retrieve(sessionId);
+  }
+
   // Query products from stripe schema
   async getProduct(productId: string) {
     const result = await db.execute(
