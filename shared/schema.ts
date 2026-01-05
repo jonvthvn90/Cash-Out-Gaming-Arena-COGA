@@ -37,6 +37,27 @@ export const games = pgTable("games", {
   description: text("description"),
 });
 
+// Competition Rules - Rules from 1v1Me, Players Lounge, Repeat.gg, Checkmate Gaming
+export const competitionRules = pgTable("competition_rules", {
+  id: serial("id").primaryKey(),
+  organizer: text("organizer").notNull(), // '1v1me', 'playerslounge', 'repeatgg', 'checkmategaming'
+  gameId: text("game_id").notNull(), // References game config id
+  format: text("format").notNull(), // '1v1', '2v2', 'tournament', 'ladder'
+  title: text("title").notNull(),
+  description: text("description"),
+  eligibility: jsonb("eligibility"), // Age, region, account requirements
+  matchSettings: jsonb("match_settings"), // Game-specific settings
+  scoringRules: jsonb("scoring_rules"), // How winners are determined
+  disputeProcess: jsonb("dispute_process"), // How disputes are handled
+  prizeInfo: jsonb("prize_info"), // Prize structure
+  version: integer("version").default(1),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertCompetitionRulesSchema = createInsertSchema(competitionRules);
+export type CompetitionRule = typeof competitionRules.$inferSelect;
+export type InsertCompetitionRule = z.infer<typeof insertCompetitionRulesSchema>;
+
 // Matches (1v1)
 export const matches = pgTable("matches", {
   id: serial("id").primaryKey(),

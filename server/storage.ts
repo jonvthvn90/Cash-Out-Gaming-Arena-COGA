@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or } from "drizzle-orm";
@@ -51,6 +51,11 @@ export interface IStorage {
   updateUserProfile(userId: string, data: Partial<UserExtended>): Promise<UserExtended>;
   getAllUsers(): Promise<(UserExtended & { username: string })[]>;
   ensureUserExtended(userId: string): Promise<void>;
+
+  // Competition Rules
+  getCompetitionRules(): Promise<CompetitionRule[]>;
+  getCompetitionRule(id: number): Promise<CompetitionRule | undefined>;
+  createCompetitionRule(rule: InsertCompetitionRule): Promise<CompetitionRule>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -252,6 +257,21 @@ export class DatabaseStorage implements IStorage {
     if (!existing) {
       await db.insert(usersExtended).values({ id: userId, role: 'player' });
     }
+  }
+
+  // Competition Rules
+  async getCompetitionRules(): Promise<CompetitionRule[]> {
+    return await db.select().from(competitionRules);
+  }
+
+  async getCompetitionRule(id: number): Promise<CompetitionRule | undefined> {
+    const [rule] = await db.select().from(competitionRules).where(eq(competitionRules.id, id));
+    return rule;
+  }
+
+  async createCompetitionRule(rule: InsertCompetitionRule): Promise<CompetitionRule> {
+    const [newRule] = await db.insert(competitionRules).values(rule).returning();
+    return newRule;
   }
 }
 

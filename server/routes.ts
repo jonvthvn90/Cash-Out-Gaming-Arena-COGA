@@ -10,6 +10,8 @@ import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./payp
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
 import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
+import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer } from "./gameStatsService";
+import { COMPETITION_RULES } from "./competitionRulesSeed";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -137,6 +139,93 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to fetch aggregated news:", error);
       res.status(500).json({ error: "Failed to fetch news" });
+    }
+  });
+
+  // Game Stats & Live Scores API
+  app.get("/api/supported-games", async (req, res) => {
+    res.json(getSupportedGames());
+  });
+
+  app.get("/api/game/:gameId/status", async (req, res) => {
+    const status = getApiStatus(req.params.gameId);
+    res.json(status);
+  });
+
+  app.get("/api/game/:gameId/matches/upcoming", async (req, res) => {
+    try {
+      const matches = await getUpcomingMatches(req.params.gameId);
+      res.json(matches);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch matches" });
+    }
+  });
+
+  app.get("/api/game/:gameId/matches/live", async (req, res) => {
+    try {
+      const matches = await getLiveMatches(req.params.gameId);
+      res.json(matches);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch live matches" });
+    }
+  });
+
+  app.get("/api/game/:gameId/tournaments", async (req, res) => {
+    try {
+      const tournaments = await getGameTournaments(req.params.gameId);
+      res.json(tournaments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tournaments" });
+    }
+  });
+
+  app.get("/api/brawlstars/player/:tag", async (req, res) => {
+    try {
+      const stats = await getBrawlStarsPlayer(req.params.tag);
+      if (!stats) {
+        return res.status(404).json({ error: "Player not found or API not configured" });
+      }
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch player stats" });
+    }
+  });
+
+  // Competition Rules API
+  app.get("/api/competition-rules", async (req, res) => {
+    const { organizer, gameId, format } = req.query;
+    let rules = await storage.getCompetitionRules();
+    
+    if (organizer) rules = rules.filter(r => r.organizer === organizer);
+    if (gameId) rules = rules.filter(r => r.gameId === gameId);
+    if (format) rules = rules.filter(r => r.format === format);
+    
+    res.json(rules);
+  });
+
+  app.get("/api/competition-rules/:id", async (req, res) => {
+    const rule = await storage.getCompetitionRule(Number(req.params.id));
+    if (!rule) return res.status(404).json({ error: "Rule not found" });
+    res.json(rule);
+  });
+
+  // Seed competition rules (admin only - one-time setup)
+  app.post("/api/competition-rules/seed", async (req, res) => {
+    try {
+      const existingRules = await storage.getCompetitionRules();
+      if (existingRules.length > 0) {
+        return res.json({ message: "Rules already seeded", count: existingRules.length });
+      }
+      
+      const seeded = [];
+      for (const rule of COMPETITION_RULES) {
+        const created = await storage.createCompetitionRule(rule);
+        seeded.push(created);
+      }
+      res.json({ message: "Competition rules seeded", count: seeded.length });
+    } catch (error) {
+      console.error("Failed to seed rules:", error);
+      res.status(500).json({ error: "Failed to seed competition rules" });
     }
   });
 
