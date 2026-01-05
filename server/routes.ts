@@ -7,6 +7,8 @@ import { z } from "zod";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./paypal";
+import { stripeService } from "./stripeService";
+import { getStripePublishableKey } from "./stripeClient";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -237,6 +239,77 @@ export async function registerRoutes(
 
   app.post("/paypal/order/:orderID/capture", async (req, res) => {
     await capturePaypalOrder(req, res);
+  });
+
+  // Stripe Integration Routes (Cash App Pay, Card)
+  app.get("/api/stripe/config", async (req, res) => {
+    try {
+      const publishableKey = await getStripePublishableKey();
+      res.json({ publishableKey });
+    } catch (error) {
+      res.status(503).json({ error: "Stripe not configured" });
+    }
+  });
+
+  app.post("/api/stripe/create-deposit-session", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { amount } = req.body; // Amount in cents
+      
+      if (!amount || amount < 100) {
+        return res.status(400).json({ error: "Minimum deposit is $1.00" });
+      }
+
+      // Get or create Stripe customer
+      const profile = await storage.getUserProfile(user.id);
+      let customerId = (profile as any)?.stripeCustomerId;
+      
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(user.email || `user_${user.id}@cashoutgaming.com`, user.id);
+        customerId = customer.id;
+      }
+
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      const session = await stripeService.createDepositSession(
+        customerId,
+        amount,
+        `${baseUrl}/wallet?success=true`,
+        `${baseUrl}/wallet?canceled=true`
+      );
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Stripe session error:", error);
+      res.status(500).json({ error: "Failed to create payment session" });
+    }
+  });
+
+  app.post("/api/stripe/create-cashapp-payment", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { amount } = req.body;
+      
+      if (!amount || amount < 100) {
+        return res.status(400).json({ error: "Minimum deposit is $1.00" });
+      }
+
+      const profile = await storage.getUserProfile(user.id);
+      let customerId = (profile as any)?.stripeCustomerId;
+      
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(user.email || `user_${user.id}@cashoutgaming.com`, user.id);
+        customerId = customer.id;
+      }
+
+      const paymentIntent = await stripeService.createCashAppPayment(customerId, amount);
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      console.error("Cash App payment error:", error);
+      res.status(500).json({ error: "Failed to create Cash App payment" });
+    }
   });
 
   await seedDatabase();
