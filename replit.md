@@ -48,6 +48,7 @@
 - **Payments**: PayPal and Stripe (with Cash App Pay) integration for deposits/withdrawals.
 - **Game Platforms**: Profile linking for PSN, Xbox, Steam, Epic, Riot, Activision IDs.
 - **Wallet**: User balance system for wagers and tournament entry fees.
+- **Platform Fees**: $0.50 fee per match/tournament entry, automatically deducted from wallet.
 - **Game Stats Service**: Cached API fetching (5-min TTL) for live matches, upcoming tournaments.
 - **Competition Rules**: JSONB schema for eligibility, match settings, scoring, disputes, prizes.
 

@@ -43,10 +43,31 @@ export async function registerRoutes(
     try {
       const input = api.matches.create.input.parse(req.body);
       const user = req.user as any;
+      const userId = user.id;
+      
+      // Platform fee: 50 cents per entry
+      const PLATFORM_FEE = 50; // 50 cents
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+      
+      if (currentBalance < PLATFORM_FEE) {
+        return res.status(400).json({ message: "Insufficient balance. Need $0.50 platform fee." });
+      }
+      
+      // Deduct platform fee
+      await storage.updateUserProfile(userId, { balance: currentBalance - PLATFORM_FEE });
+      await storage.createTransaction({
+        userId,
+        type: 'platform_fee',
+        amount: PLATFORM_FEE,
+        status: 'completed',
+        description: 'Match creation fee'
+      });
+      
       const match = await storage.createMatch({
         ...input,
         gameId: input.gameId, 
-        player1Id: user.id,
+        player1Id: userId,
         status: 'open'
       });
       res.status(201).json(match);
@@ -60,8 +81,28 @@ export async function registerRoutes(
 
   app.post(api.matches.join.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
+    const userId = user.claims?.sub || user.id;
     try {
-      const match = await storage.joinMatch(Number(req.params.id), user.claims.sub);
+      // Platform fee: 50 cents per entry
+      const PLATFORM_FEE = 50; // 50 cents
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+      
+      if (currentBalance < PLATFORM_FEE) {
+        return res.status(400).json({ message: "Insufficient balance. Need $0.50 platform fee." });
+      }
+      
+      // Deduct platform fee
+      await storage.updateUserProfile(userId, { balance: currentBalance - PLATFORM_FEE });
+      await storage.createTransaction({
+        userId,
+        type: 'platform_fee',
+        amount: PLATFORM_FEE,
+        status: 'completed',
+        description: 'Match join fee'
+      });
+      
+      const match = await storage.joinMatch(Number(req.params.id), userId);
       if (!match) return res.status(404).json({ message: "Match not found or not open" });
       res.json(match);
     } catch (err) {
@@ -89,8 +130,33 @@ export async function registerRoutes(
 
   app.post(api.tournaments.join.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    await storage.joinTournament(Number(req.params.id), user.id);
-    res.json({ success: true });
+    const userId = user.id;
+    
+    try {
+      // Platform fee: 50 cents per entry
+      const PLATFORM_FEE = 50; // 50 cents
+      const profile = await storage.getUserProfile(userId);
+      const currentBalance = profile?.balance || 0;
+      
+      if (currentBalance < PLATFORM_FEE) {
+        return res.status(400).json({ message: "Insufficient balance. Need $0.50 platform fee." });
+      }
+      
+      // Deduct platform fee
+      await storage.updateUserProfile(userId, { balance: currentBalance - PLATFORM_FEE });
+      await storage.createTransaction({
+        userId,
+        type: 'platform_fee',
+        amount: PLATFORM_FEE,
+        status: 'completed',
+        description: 'Tournament entry fee'
+      });
+      
+      await storage.joinTournament(Number(req.params.id), userId);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to join tournament" });
+    }
   });
 
   // Bets
