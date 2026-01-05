@@ -252,14 +252,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserProfile(userId: string, data: Partial<UserExtended>): Promise<UserExtended> {
-    const [updated] = await db.insert(usersExtended)
-      .values({ ...data, id: userId })
-      .onConflictDoUpdate({
-        target: usersExtended.id,
-        set: data
-      })
-      .returning();
-    return updated;
+    if (!userId) {
+      throw new Error('userId is required for updateUserProfile');
+    }
+    
+    // Check if user profile exists
+    const [existing] = await db.select().from(usersExtended).where(eq(usersExtended.id, userId));
+    
+    if (existing) {
+      // Update existing profile
+      const [updated] = await db.update(usersExtended)
+        .set(data)
+        .where(eq(usersExtended.id, userId))
+        .returning();
+      return updated;
+    } else {
+      // Create new profile with required fields
+      const [created] = await db.insert(usersExtended)
+        .values({ 
+          id: userId, 
+          role: 'player',
+          ...data 
+        })
+        .returning();
+      return created;
+    }
   }
 
   async getAllUsers(): Promise<(UserExtended & { username: string })[]> {
