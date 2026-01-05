@@ -6,7 +6,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { z } from "zod";
 import { db } from "./db";
 import * as schema from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./paypal";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
@@ -170,63 +170,111 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Tournament not found" });
       }
       
-      // Check if already joined (BEFORE deducting fees)
+      // Check if already joined
       const existingParticipant = await storage.getTournamentParticipant(tournament.id, userId);
       if (existingParticipant) {
         return res.status(400).json({ message: "You have already joined this tournament" });
       }
       
-      // Check capacity
+      // Check capacity (max 100 players)
       const participantCount = await storage.getTournamentParticipantCount(tournament.id);
-      if (tournament.maxPlayers && participantCount >= tournament.maxPlayers) {
-        return res.status(400).json({ message: "Tournament is full" });
+      const maxPlayers = tournament.maxPlayers || 100;
+      if (participantCount >= maxPlayers) {
+        return res.status(400).json({ message: "Tournament is full (100 players max)" });
       }
       
-      // Platform fee + tournament entry fee
-      const PLATFORM_FEE = 50; // 50 cents
-      const entryFee = tournament.entryFee || 0;
-      const totalCost = PLATFORM_FEE + entryFee;
+      // Check join deadline (must finish first match within joinCutoffMinutes of start)
+      const now = new Date();
+      const startTime = new Date(tournament.startTime);
+      const joinCutoffMinutes = tournament.joinCutoffMinutes || 60;
+      const joinDeadline = new Date(startTime.getTime() + joinCutoffMinutes * 60 * 1000);
       
+      if (now > joinDeadline) {
+        return res.status(400).json({ 
+          message: "Registration closed. Players must join within 1 hour of tournament start." 
+        });
+      }
+      
+      // Entry fee (platform takes $0.50 as fee)
+      const entryFee = tournament.entryFee || 50;
       const profile = await storage.getUserProfile(userId);
       const currentBalance = profile?.balance || 0;
       
-      if (currentBalance < totalCost) {
+      if (currentBalance < entryFee) {
         return res.status(400).json({ 
-          message: `Insufficient balance. Need $${(totalCost / 100).toFixed(2)} (entry fee + platform fee).` 
+          message: `Insufficient balance. Need $${(entryFee / 100).toFixed(2)} entry fee.` 
         });
       }
       
-      // Join first, then deduct (so if join fails, no fees are taken)
+      // Join tournament
       await storage.joinTournament(Number(req.params.id), userId);
       
-      // Deduct total cost
-      await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
+      // Deduct entry fee from user
+      await storage.updateUserProfile(userId, { balance: currentBalance - entryFee });
       
-      // Log platform fee transaction
+      // Log entry fee transaction
       await storage.createTransaction({
         userId,
-        type: 'platform_fee',
-        amount: PLATFORM_FEE,
+        type: 'tournament_entry',
+        amount: entryFee,
         status: 'completed',
-        description: 'Tournament platform fee'
+        description: `Tournament entry: ${tournament.name}`
       });
       
-      // Log entry fee transaction if applicable
-      if (entryFee > 0) {
-        await storage.createTransaction({
-          userId,
-          type: 'entry_fee',
-          amount: entryFee,
-          status: 'completed',
-          description: `Tournament entry: ${tournament.name}`
-        });
+      // Calculate prize pool contribution (capped at $80 total)
+      const currentPrizePool = tournament.prizePoolCurrent || tournament.prizePoolBase || 500;
+      const prizePoolCap = tournament.prizePoolCap || 8000;
+      const entryContribution = tournament.entryContribution || 75;
+      
+      // How much room is left in prize pool?
+      const roomInPool = Math.max(0, prizePoolCap - currentPrizePool);
+      const contributionToPool = Math.min(entryContribution, roomInPool);
+      const surplusToReserve = entryContribution - contributionToPool;
+      
+      // Update tournament prize pool
+      const newPrizePool = currentPrizePool + contributionToPool;
+      await db.update(schema.tournaments)
+        .set({ 
+          prizePoolCurrent: newPrizePool,
+          prizePool: newPrizePool
+        })
+        .where(eq(schema.tournaments.id, tournament.id));
+      
+      // Add surplus to platform reserve for recycling
+      if (surplusToReserve > 0) {
+        await db.update(schema.platformReserve)
+          .set({ 
+            balance: sql`balance + ${surplusToReserve}`,
+            totalDeposited: sql`total_deposited + ${surplusToReserve}`
+          })
+          .where(eq(schema.platformReserve.id, 1));
         
-        // Add entry fee to tournament prize pool
-        await storage.updateTournamentPrizePool(tournament.id, entryFee);
+        // Log to finance ledger
+        await db.insert(schema.tournamentFinanceLedger).values({
+          tournamentId: tournament.id,
+          type: 'surplus_to_reserve',
+          amount: surplusToReserve,
+          description: 'Entry contribution surplus recycled to platform reserve'
+        });
       }
       
-      res.json({ success: true });
+      // Log contribution to finance ledger
+      if (contributionToPool > 0) {
+        await db.insert(schema.tournamentFinanceLedger).values({
+          tournamentId: tournament.id,
+          type: 'entry_contribution',
+          amount: contributionToPool,
+          description: `Player entry contribution to prize pool`
+        });
+      }
+      
+      res.json({ 
+        success: true, 
+        newPrizePool,
+        message: `Joined tournament! Prize pool is now $${(newPrizePool / 100).toFixed(2)}`
+      });
     } catch (err) {
+      console.error("Failed to join tournament:", err);
       res.status(500).json({ message: "Failed to join tournament" });
     }
   });

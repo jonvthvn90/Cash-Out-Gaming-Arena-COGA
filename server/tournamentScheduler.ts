@@ -124,12 +124,18 @@ export async function seedHourlyTournaments(): Promise<number> {
           gameConfigId: supportedGame.id,
           category: supportedGame.category,
           name: `${supportedGame.name} Hourly - ${hourStr}`,
-          description: `Quick 2-player ${supportedGame.name} tournament. Winner takes all!`,
-          prizePool: 0,
+          description: `Join this ${supportedGame.name} tournament! Min 2 players, max 100. Prize pool grows as players join (up to $80). Finish your first match within 1 hour of start time.`,
+          prizePool: 500,
+          prizePoolBase: 500,
+          prizePoolCurrent: 500,
+          prizePoolCap: 8000,
           entryFee: 50,
+          entryContribution: 75,
+          joinCutoffMinutes: 60,
+          minPlayers: 2,
+          maxPlayers: 100,
           startTime: slot,
           status: "upcoming",
-          maxPlayers: 2,
           imageUrl: supportedGame.imageUrl
         });
       }
