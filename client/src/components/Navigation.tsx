@@ -83,10 +83,12 @@ export function Navigation() {
                   <p className="text-sm font-bold text-white">{user.firstName || user.email}</p>
                   <p className="text-xs text-primary">$120.50</p>
                 </div>
-                <Avatar className="h-9 w-9 border-2 border-primary/20">
-                  <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
-                  <AvatarFallback>{(user.firstName || user.email || "U").substring(0,2).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <Link href="/profile" data-testid="link-profile-avatar">
+                  <Avatar className="h-9 w-9 border-2 border-primary/20 cursor-pointer hover:border-primary transition-colors">
+                    <AvatarImage src={(user as any).avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
+                    <AvatarFallback>{(user.firstName || user.email || "U").substring(0,2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                </Link>
                 <Button variant="ghost" size="icon" onClick={() => logout()}>
                   <LogOut className="w-5 h-5 text-muted-foreground hover:text-destructive transition-colors" />
                 </Button>
@@ -130,16 +132,18 @@ export function Navigation() {
                   <div className="pt-4 border-t border-border">
                     {user ? (
                       <div className="space-y-4">
-                        <div className="flex items-center px-4">
-                          <Avatar className="h-10 w-10 border-2 border-primary">
-                            <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
-                            <AvatarFallback>U</AvatarFallback>
-                          </Avatar>
-                          <div className="ml-3">
-                            <p className="text-sm font-medium text-white">{user.firstName || user.email}</p>
-                            <p className="text-xs text-primary">$120.50 Balance</p>
+                        <Link href="/profile" onClick={() => setIsOpen(false)}>
+                          <div className="flex items-center px-4 hover-elevate rounded-md py-2">
+                            <Avatar className="h-10 w-10 border-2 border-primary">
+                              <AvatarImage src={(user as any).avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`} />
+                              <AvatarFallback>U</AvatarFallback>
+                            </Avatar>
+                            <div className="ml-3">
+                              <p className="text-sm font-medium text-white">{user.firstName || user.email}</p>
+                              <p className="text-xs text-primary">$120.50 Balance</p>
+                            </div>
                           </div>
-                        </div>
+                        </Link>
                         <Button 
                           variant="destructive" 
                           className="w-full justify-start" 

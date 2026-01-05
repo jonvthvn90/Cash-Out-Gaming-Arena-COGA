@@ -1245,7 +1245,7 @@ export async function registerRoutes(
       const user = req.user as any;
       const userId = user.id;
       
-      const allowedFields = ['bio', 'twitterHandle', 'discordId', 'instagramHandle', 'tiktokHandle', 'psnId', 'xboxGamertag', 'steamId', 'epicGamesId', 'riotId', 'activisionId'];
+      const allowedFields = ['avatarUrl', 'bio', 'twitterHandle', 'discordId', 'instagramHandle', 'tiktokHandle', 'psnId', 'xboxGamertag', 'steamId', 'epicGamesId', 'riotId', 'activisionId'];
       const sanitizedData: Record<string, string> = {};
       
       for (const field of allowedFields) {

@@ -15,12 +15,14 @@ import {
 import { SiPlaystation, SiSteam, SiEpicgames, SiDiscord, SiInstagram, SiTiktok } from "react-icons/si";
 import { Gamepad } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 
 interface UserProfile {
   id: string;
+  avatarUrl?: string;
   bio?: string;
   twitterHandle?: string;
   discordId?: string;
@@ -160,6 +162,59 @@ export default function SettingsPage() {
               <CardDescription>Update your public profile details</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <Label>Profile Avatar</Label>
+                <div className="flex items-center gap-6">
+                  <Avatar className="w-20 h-20 border-4 border-primary/30">
+                    <AvatarImage src={getValue("avatarUrl") || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email}`} />
+                    <AvatarFallback className="text-xl">{(user?.firstName || user?.email || "U").substring(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 space-y-2">
+                    <Label htmlFor="avatarUrl" className="text-sm text-muted-foreground">Custom Avatar URL</Label>
+                    <Input
+                      id="avatarUrl"
+                      placeholder="https://example.com/your-avatar.png"
+                      value={getValue("avatarUrl")}
+                      onChange={(e) => handleChange("avatarUrl", e.target.value)}
+                      className="bg-white/5 border-white/10"
+                      data-testid="input-avatar-url"
+                    />
+                    <p className="text-xs text-muted-foreground">Or choose a preset style below</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm text-muted-foreground">Preset Avatars</Label>
+                  <div className="flex flex-wrap gap-3">
+                    {[
+                      { style: "avataaars", label: "Classic" },
+                      { style: "bottts", label: "Robot" },
+                      { style: "pixel-art", label: "Pixel" },
+                      { style: "lorelei", label: "Anime" },
+                      { style: "adventurer", label: "Adventure" },
+                      { style: "fun-emoji", label: "Fun" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.style}
+                        type="button"
+                        onClick={() => handleChange("avatarUrl", `https://api.dicebear.com/7.x/${preset.style}/svg?seed=${user?.email}`)}
+                        className={`p-1 rounded-lg border-2 transition-all ${
+                          getValue("avatarUrl") === `https://api.dicebear.com/7.x/${preset.style}/svg?seed=${user?.email}`
+                            ? "border-primary bg-primary/10"
+                            : "border-white/10 hover:border-white/30"
+                        }`}
+                        data-testid={`button-avatar-${preset.style}`}
+                      >
+                        <Avatar className="w-12 h-12">
+                          <AvatarImage src={`https://api.dicebear.com/7.x/${preset.style}/svg?seed=${user?.email}`} />
+                        </Avatar>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <Separator className="bg-white/10" />
+
               <div className="space-y-2">
                 <Label htmlFor="bio">Bio</Label>
                 <Textarea
