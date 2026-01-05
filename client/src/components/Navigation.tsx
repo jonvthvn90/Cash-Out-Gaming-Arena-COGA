@@ -2,11 +2,11 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  Gamepad2, 
   LogOut, 
   Menu,
   Wallet
 } from "lucide-react";
+import logoImage from "@assets/464060370_525458707008727_3175568798900886758_n_1767642230805.jpg";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -48,7 +48,7 @@ export function Navigation() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 flex-shrink-0">
             <img 
-              src="/assets/464060370_525458707008727_3175568798900886758_n_1767642230805.jpg" 
+              src={logoImage} 
               alt="Cash Out Gaming Arena" 
               className="w-10 h-10 rounded-lg object-cover"
             />

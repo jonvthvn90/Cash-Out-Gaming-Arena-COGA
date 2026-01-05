@@ -12,14 +12,14 @@ interface Game {
 }
 
 const FEATURED_GAMES = [
-  { id: 1, name: "Fortnite", imageUrl: "https://cdn2.unrealengine.com/fortnite-chapter-5-season-1-key-art-1920x1080-1920x1080-e5c5d11abb95.jpg", category: "Battle Royale" },
-  { id: 2, name: "Call of Duty: Warzone", imageUrl: "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/blog/hero/mw-wz/WZ-Season-Three-Announce-TOUT.jpg", category: "Battle Royale" },
+  { id: 1, name: "Fortnite", imageUrl: "https://images.unsplash.com/photo-1589241062272-c0a000072dfa?w=800&q=80", category: "Battle Royale" },
+  { id: 2, name: "Call of Duty: Warzone", imageUrl: "https://images.unsplash.com/photo-1552820728-8b83bb6b2b0c?w=800&q=80", category: "Battle Royale" },
   { id: 3, name: "League of Legends", imageUrl: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg", category: "MOBA" },
-  { id: 4, name: "Valorant", imageUrl: "https://images.contentstack.io/v3/assets/bltb6530b271fddd0b1/blt3f2f77b6a6e6a7f0/6662d08c18e9e1d8a45a42d1/Valorant_2024_E8A2_PlayVALORANT_ContentStackThumbnail_1200x625_B3.png", category: "Tactical Shooter" },
-  { id: 5, name: "Madden NFL", imageUrl: "https://media.contentapi.ea.com/content/dam/ea/madden-nfl/madden-nfl-24/common/gameplay/mnfl24-hero-xl.png.adapt.crop191x100.628p.png", category: "Sports" },
-  { id: 6, name: "NBA 2K", imageUrl: "https://image.api.playstation.com/vulcan/ap/rnd/202309/0921/eaa8a5a5c69d3c95e26e62b2af0d2f6fd9e3f3a9a8fe4461.jpg", category: "Sports" },
-  { id: 7, name: "EA FC", imageUrl: "https://media.contentapi.ea.com/content/dam/ea/fc/fc-24/common/gameplay/fc-24-hero-xl.png.adapt.crop191x100.628p.png", category: "Sports" },
-  { id: 8, name: "Street Fighter 6", imageUrl: "https://www.streetfighter.com/6/assets/images/global/ogp.jpg", category: "Fighting" },
+  { id: 4, name: "Valorant", imageUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80", category: "Tactical Shooter" },
+  { id: 5, name: "Madden NFL", imageUrl: "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?w=800&q=80", category: "Sports" },
+  { id: 6, name: "NBA 2K", imageUrl: "https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800&q=80", category: "Sports" },
+  { id: 7, name: "EA FC", imageUrl: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800&q=80", category: "Sports" },
+  { id: 8, name: "Street Fighter 6", imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=80", category: "Fighting" },
   { id: 9, name: "Counter-Strike 2", imageUrl: "https://cdn.akamai.steamstatic.com/steam/apps/730/header.jpg", category: "Tactical Shooter" },
   { id: 10, name: "Rocket League", imageUrl: "https://cdn.akamai.steamstatic.com/steam/apps/252950/header.jpg", category: "Sports" },
   { id: 11, name: "PUBG", imageUrl: "https://cdn.akamai.steamstatic.com/steam/apps/578080/header.jpg", category: "Battle Royale" },
