@@ -188,10 +188,11 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     name: 'Brawl Stars',
     category: 'other',
     platforms: ['Mobile'],
-    apiProvider: 'Supercell',
-    apiAvailable: true,
+    apiProvider: null,
+    apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800',
-    description: 'Mobile team brawler'
+    description: 'Mobile team brawler',
+    verificationRequired: ['twitch']
   },
   {
     id: 'battlefield6',
