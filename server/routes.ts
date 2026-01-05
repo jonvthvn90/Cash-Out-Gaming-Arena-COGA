@@ -432,7 +432,7 @@ export async function registerRoutes(
         description: 'Challenge platform fee'
       });
 
-      // Log entry fee and add to prize pool
+      // Log entry fee
       if (entryFee > 0) {
         await storage.createTransaction({
           userId,
@@ -441,7 +441,6 @@ export async function registerRoutes(
           status: 'completed',
           description: `Challenge entry: ${challenge.name}`
         });
-        await storage.updateChallengePrizePool(challengeId, entryFee);
       }
 
       res.json({ success: true, entry });
@@ -451,6 +450,7 @@ export async function registerRoutes(
     }
   });
 
+  // Submit score for tiered challenge progression
   app.post("/api/challenges/:id/submit", isAuthenticated, async (req, res) => {
     const user = req.user as any;
     const userId = user.id;
@@ -463,8 +463,8 @@ export async function registerRoutes(
       }
 
       // Check if user has joined
-      const existing = await storage.getChallengeEntry(challengeId, userId);
-      if (!existing) {
+      const entry = await storage.getChallengeEntry(challengeId, userId);
+      if (!entry) {
         return res.status(400).json({ message: "You must join this challenge first" });
       }
 
@@ -473,8 +473,59 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Invalid score" });
       }
 
-      const updated = await storage.submitChallengeScore(challengeId, userId, score, proofUrl);
-      res.json({ success: true, entry: updated });
+      // Determine which tiers are completed based on score
+      // Tier prizes: $5 (500c), $10 (1000c), $20 (2000c), $50 (5000c)
+      const TIER_PRIZES = [500, 1000, 2000, 5000]; // cents
+      let newEarnings = 0;
+      
+      // Check if score meets tier targets - preserve prior completions (once completed, always completed)
+      const tier1Completed = entry.tier1Completed || score >= challenge.tier1Target;
+      const tier2Completed = entry.tier2Completed || score >= challenge.tier2Target;
+      const tier3Completed = entry.tier3Completed || score >= challenge.tier3Target;
+      const tier4Completed = entry.tier4Completed || score >= challenge.tier4Target;
+
+      // Calculate new earnings (only pay for newly completed tiers - prior completions don't get re-paid)
+      if (tier1Completed && !entry.tier1Completed) newEarnings += TIER_PRIZES[0];
+      if (tier2Completed && !entry.tier2Completed) newEarnings += TIER_PRIZES[1];
+      if (tier3Completed && !entry.tier3Completed) newEarnings += TIER_PRIZES[2];
+      if (tier4Completed && !entry.tier4Completed) newEarnings += TIER_PRIZES[3];
+
+      const newTotalEarned = (entry.totalEarned || 0) + newEarnings;
+
+      // Update entry - use best score if higher than current
+      const bestScore = Math.max(score, entry.currentScore || 0);
+      const updated = await storage.updateChallengeEntry(entry.id, {
+        currentScore: bestScore,
+        proofUrl: proofUrl || entry.proofUrl,
+        tier1Completed,
+        tier2Completed,
+        tier3Completed,
+        tier4Completed,
+        totalEarned: newTotalEarned,
+        completedAt: tier4Completed && !entry.tier4Completed ? new Date() : entry.completedAt
+      });
+
+      // Credit earnings to user's wallet
+      if (newEarnings > 0) {
+        const profile = await storage.getUserProfile(userId);
+        const currentBalance = profile?.balance || 0;
+        await storage.updateUserProfile(userId, { balance: currentBalance + newEarnings });
+
+        await storage.createTransaction({
+          userId,
+          type: 'challenge_payout',
+          amount: newEarnings,
+          status: 'completed',
+          description: `Challenge prize: ${challenge.name}`
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        entry: updated, 
+        newEarnings: newEarnings / 100,
+        tiersCompleted: [tier1Completed, tier2Completed, tier3Completed, tier4Completed]
+      });
     } catch (err) {
       console.error("Failed to submit score:", err);
       res.status(500).json({ message: "Failed to submit score" });

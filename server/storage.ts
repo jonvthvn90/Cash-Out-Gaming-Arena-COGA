@@ -68,8 +68,7 @@ export interface IStorage {
   joinChallenge(challengeId: number, userId: string): Promise<ChallengeEntry>;
   getChallengeEntries(challengeId: number): Promise<ChallengeEntry[]>;
   getChallengeEntry(challengeId: number, userId: string): Promise<ChallengeEntry | undefined>;
-  submitChallengeScore(challengeId: number, userId: string, score: number, proofUrl?: string): Promise<ChallengeEntry>;
-  updateChallengePrizePool(challengeId: number, amount: number): Promise<Challenge>;
+  updateChallengeEntry(entryId: number, data: Partial<ChallengeEntry>): Promise<ChallengeEntry>;
   
   // Tournament helpers
   getTournamentParticipantCount(tournamentId: number): Promise<number>;
@@ -307,7 +306,7 @@ export class DatabaseStorage implements IStorage {
 
   // Challenges
   async getChallenges(): Promise<Challenge[]> {
-    return await db.select().from(challenges).orderBy(desc(challenges.startTime));
+    return await db.select().from(challenges).orderBy(desc(challenges.createdAt));
   }
 
   async getChallenge(id: number): Promise<Challenge | undefined> {
@@ -331,7 +330,7 @@ export class DatabaseStorage implements IStorage {
   async getChallengeEntries(challengeId: number): Promise<ChallengeEntry[]> {
     return await db.select().from(challengeEntries)
       .where(eq(challengeEntries.challengeId, challengeId))
-      .orderBy(desc(challengeEntries.score));
+      .orderBy(desc(challengeEntries.totalEarned));
   }
 
   async getChallengeEntry(challengeId: number, userId: string): Promise<ChallengeEntry | undefined> {
@@ -343,26 +342,10 @@ export class DatabaseStorage implements IStorage {
     return entry;
   }
 
-  async submitChallengeScore(challengeId: number, userId: string, score: number, proofUrl?: string): Promise<ChallengeEntry> {
+  async updateChallengeEntry(entryId: number, data: Partial<ChallengeEntry>): Promise<ChallengeEntry> {
     const [updated] = await db.update(challengeEntries)
-      .set({ 
-        score, 
-        proofUrl,
-        submittedAt: new Date(),
-        verified: false
-      })
-      .where(and(
-        eq(challengeEntries.challengeId, challengeId),
-        eq(challengeEntries.userId, userId)
-      ))
-      .returning();
-    return updated;
-  }
-
-  async updateChallengePrizePool(challengeId: number, amount: number): Promise<Challenge> {
-    const [updated] = await db.update(challenges)
-      .set({ prizePool: sql`${challenges.prizePool} + ${amount}` })
-      .where(eq(challenges.id, challengeId))
+      .set(data)
+      .where(eq(challengeEntries.id, entryId))
       .returning();
     return updated;
   }
