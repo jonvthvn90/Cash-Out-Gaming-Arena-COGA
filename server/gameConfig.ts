@@ -11,6 +11,7 @@ export interface GameConfig {
   imageUrl: string;
   description: string;
   apiNotes?: string;
+  verificationRequired?: ('screenshot' | 'twitch')[];
 }
 
 export const SUPPORTED_GAMES: GameConfig[] = [
@@ -56,7 +57,8 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiProvider: null,
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1566577134770-3d85bb3a9cc4?auto=format&fit=crop&w=800',
-    description: 'MLB baseball simulation'
+    description: 'MLB baseball simulation',
+    verificationRequired: ['screenshot', 'twitch']
   },
   
   // Fighting Games - No public APIs available
@@ -68,7 +70,8 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiProvider: null,
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800',
-    description: 'Classic fighting game franchise'
+    description: 'Classic fighting game franchise',
+    verificationRequired: ['screenshot', 'twitch']
   },
   {
     id: 'mortalkombat',
@@ -78,7 +81,8 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiProvider: null,
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
-    description: 'Brutal fighting game series'
+    description: 'Brutal fighting game series',
+    verificationRequired: ['screenshot', 'twitch']
   },
   
   // Battle Royale Games
@@ -100,7 +104,8 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiProvider: null,
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1589241062272-c0a000072dfa?auto=format&fit=crop&w=800',
-    description: 'Popular battle royale with building mechanics'
+    description: 'Popular battle royale with building mechanics',
+    verificationRequired: ['screenshot', 'twitch']
   },
   {
     id: 'warzone',
@@ -196,7 +201,8 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiProvider: null,
     apiAvailable: false,
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
-    description: 'Large-scale warfare'
+    description: 'Large-scale warfare',
+    verificationRequired: ['screenshot', 'twitch']
   }
 ];
 
@@ -210,4 +216,8 @@ export function getGamesByCategory(category: string): GameConfig[] {
 
 export function getGamesWithApiSupport(): GameConfig[] {
   return SUPPORTED_GAMES.filter(g => g.apiAvailable);
+}
+
+export function getGamesRequiringVerification(): GameConfig[] {
+  return SUPPORTED_GAMES.filter(g => g.verificationRequired && g.verificationRequired.length > 0);
 }

@@ -33,11 +33,11 @@
 | Madden NFL | Available | SportsDataIO |
 | NBA 2K | Available | NBA2KAPI |
 | EA FC | Available | FC25 Community API |
-| MLB The Show | Manual Entry | None |
-| Street Fighter 6 | Manual Entry | None |
-| Mortal Kombat 1 | Manual Entry | None |
-| Fortnite | Manual Entry | None |
-| Battlefield 6 | Manual Entry | None |
+| MLB The Show | Screenshot/Twitch | None |
+| Street Fighter 6 | Screenshot/Twitch | None |
+| Mortal Kombat 1 | Screenshot/Twitch | None |
+| Fortnite | Screenshot/Twitch | None |
+| Battlefield 6 | Screenshot/Twitch | None |
 
 ## Implementation Details
 - **Backend**: Express + Drizzle ORM + PostgreSQL.
