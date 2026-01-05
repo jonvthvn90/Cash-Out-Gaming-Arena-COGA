@@ -15,6 +15,7 @@ import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, ge
 import { COMPETITION_RULES } from "./competitionRulesSeed";
 import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 import { startTournamentScheduler } from "./tournamentScheduler";
+import { startNewsScheduler } from "./newsAggregator";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 export async function registerRoutes(
@@ -1390,6 +1391,7 @@ export async function registerRoutes(
   await seedDatabase();
   
   startTournamentScheduler();
+  startNewsScheduler();
 
   return httpServer;
 }

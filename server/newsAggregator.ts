@@ -28,7 +28,21 @@ const NEWS_FEEDS = [
 
 let cachedNews: AggregatedNewsItem[] = [];
 let lastFetchTime = 0;
-const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes
+const CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+
+// Start hourly refresh scheduler
+export function startNewsScheduler() {
+  console.log('[NewsAggregator] Starting hourly news refresh scheduler...');
+  
+  // Initial fetch
+  getAggregatedNews(true).catch(err => console.error('[NewsAggregator] Initial fetch error:', err));
+  
+  // Refresh every hour
+  setInterval(() => {
+    console.log('[NewsAggregator] Running scheduled hourly news refresh...');
+    getAggregatedNews(true).catch(err => console.error('[NewsAggregator] Scheduled fetch error:', err));
+  }, CACHE_DURATION);
+}
 
 function extractImageFromContent(content: string): string | undefined {
   const imgMatch = content?.match(/<img[^>]+src=["']([^"']+)["']/i);
