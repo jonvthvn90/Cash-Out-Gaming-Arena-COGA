@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or } from "drizzle-orm";
@@ -56,6 +56,10 @@ export interface IStorage {
   getCompetitionRules(): Promise<CompetitionRule[]>;
   getCompetitionRule(id: number): Promise<CompetitionRule | undefined>;
   createCompetitionRule(rule: InsertCompetitionRule): Promise<CompetitionRule>;
+
+  // Transactions
+  getUserTransactions(userId: string): Promise<Transaction[]>;
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -272,6 +276,18 @@ export class DatabaseStorage implements IStorage {
   async createCompetitionRule(rule: InsertCompetitionRule): Promise<CompetitionRule> {
     const [newRule] = await db.insert(competitionRules).values(rule).returning();
     return newRule;
+  }
+
+  // Transactions
+  async getUserTransactions(userId: string): Promise<Transaction[]> {
+    return await db.select().from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    const [newTx] = await db.insert(transactions).values(transaction).returning();
+    return newTx;
   }
 }
 

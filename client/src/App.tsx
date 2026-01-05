@@ -9,6 +9,7 @@ import Play from "@/pages/Play";
 import Tournaments from "@/pages/Tournaments";
 import Community from "@/pages/Community";
 import News from "@/pages/News";
+import Wallet from "@/pages/Wallet";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/news" component={News}/>
       {/* Route for individual news not fully implemented in MVP but placeholder exists */}
       <Route path="/news/:id" component={News}/>
+      <Route path="/wallet" component={Wallet}/>
       <Route component={NotFound} />
     </Switch>
   );

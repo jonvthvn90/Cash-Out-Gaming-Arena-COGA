@@ -29,6 +29,22 @@ export const usersExtended = pgTable("users_extended", {
 export const insertUserExtendedSchema = createInsertSchema(usersExtended);
 export type UserExtended = typeof usersExtended.$inferSelect;
 
+// Wallet Transactions
+export const transactions = pgTable("transactions", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  type: text("type").notNull(), // 'deposit', 'withdrawal', 'wager', 'winnings', 'refund'
+  amount: integer("amount").notNull(), // Amount in cents
+  status: text("status").notNull().default("pending"), // 'pending', 'completed', 'failed'
+  description: text("description"),
+  stripePaymentId: varchar("stripe_payment_id", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTransactionSchema = createInsertSchema(transactions);
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+
 // Games
 export const games = pgTable("games", {
   id: serial("id").primaryKey(),

@@ -447,6 +447,36 @@ export async function registerRoutes(
     }
   });
 
+  // User Profile & Wallet Routes
+  app.get("/api/user/profile", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.id;
+      const profile = await storage.getUserProfile(userId);
+      res.json({
+        id: userId,
+        balance: profile?.balance || 0,
+        username: profile?.username || user.email,
+        stripeCustomerId: profile?.stripeCustomerId
+      });
+    } catch (error) {
+      console.error("Profile fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
+  app.get("/api/user/transactions", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.id;
+      const transactions = await storage.getUserTransactions(userId);
+      res.json(transactions || []);
+    } catch (error) {
+      console.error("Transactions fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
   await seedDatabase();
 
   return httpServer;

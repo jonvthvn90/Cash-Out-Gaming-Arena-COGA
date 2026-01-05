@@ -9,7 +9,8 @@ import {
   Menu,
   X,
   User as UserIcon,
-  Sword
+  Sword,
+  Wallet
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function Navigation() {
     { href: "/tournaments", label: "Tournaments", icon: Trophy },
     { href: "/news", label: "News", icon: Newspaper },
     { href: "/community", label: "Community", icon: MessageSquare },
+    { href: "/wallet", label: "Wallet", icon: Wallet },
   ];
 
   const isActive = (path: string) => location === path;
