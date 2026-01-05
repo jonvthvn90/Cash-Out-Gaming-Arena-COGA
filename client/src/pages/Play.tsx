@@ -5,10 +5,24 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Plus, Search, Filter } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Filter, Gamepad2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+
+interface GameConfig {
+  id: string;
+  name: string;
+  category: string;
+  platforms: string[];
+  apiProvider: string | null;
+  apiAvailable: boolean;
+  imageUrl: string;
+  description: string;
+  verificationRequired?: string[];
+}
 
 interface CreateMatchForm {
   game: string;
@@ -21,20 +35,28 @@ export default function Play() {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedGameId, setSelectedGameId] = useState("");
   
-  const { register, handleSubmit, reset } = useForm<CreateMatchForm>();
+  const { data: gameConfigs } = useQuery<GameConfig[]>({
+    queryKey: ["/api/game-config"]
+  });
+
+  const { register, handleSubmit, reset, setValue } = useForm<CreateMatchForm>();
+
+  const selectedGame = gameConfigs?.find(g => g.id === selectedGameId);
 
   const onSubmit = (data: CreateMatchForm) => {
     createMatch.mutate({
       game: data.game,
       entryFee: Number(data.entryFee),
-      prizePool: Number(data.entryFee) * 1.8, // House takes 10%
+      prizePool: Number(data.entryFee) * 1.8,
       format: "1v1",
       maxPlayers: 2
     }, {
       onSuccess: () => {
         setIsOpen(false);
         reset();
+        setSelectedGameId("");
         toast({
           title: "Challenge Created",
           description: "Your 1v1 lobby is now open for challengers.",
@@ -69,15 +91,49 @@ export default function Play() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 mt-4">
               <div className="space-y-2">
                 <Label htmlFor="game">Select Game</Label>
-                <select 
-                  {...register("game")} 
-                  className="w-full bg-background border border-white/10 rounded-md p-2 text-white focus:border-primary focus:outline-none"
+                <Select 
+                  value={selectedGameId}
+                  onValueChange={(value) => {
+                    setSelectedGameId(value);
+                    const game = gameConfigs?.find(g => g.id === value);
+                    if (game) {
+                      setValue("game", game.name);
+                    }
+                  }}
                 >
-                  <option value="Call of Duty: MW3">Call of Duty: MW3</option>
-                  <option value="FC 24">FC 24</option>
-                  <option value="Fortnite">Fortnite</option>
-                  <option value="NBA 2K24">NBA 2K24</option>
-                </select>
+                  <SelectTrigger className="w-full bg-background border-white/10" data-testid="select-game">
+                    <SelectValue placeholder="Choose a game" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-white/10 max-h-64">
+                    {gameConfigs?.map((game) => (
+                      <SelectItem 
+                        key={game.id} 
+                        value={game.id}
+                        className="cursor-pointer"
+                        data-testid={`select-game-${game.id}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Gamepad2 className="w-4 h-4 text-primary" />
+                          <span>{game.name}</span>
+                          {game.apiAvailable ? (
+                            <Badge variant="outline" className="text-xs bg-green-500/10 text-green-400 border-green-500/50 ml-2">
+                              API
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/50 ml-2">
+                              Twitch
+                            </Badge>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedGame && !selectedGame.apiAvailable && (
+                  <p className="text-xs text-purple-400 mt-1">
+                    This game requires Twitch streaming for match verification
+                  </p>
+                )}
               </div>
               
               <div className="space-y-2">
