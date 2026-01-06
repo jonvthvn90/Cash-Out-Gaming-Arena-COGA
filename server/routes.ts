@@ -61,7 +61,7 @@ export async function registerRoutes(
     try {
       const input = api.matches.create.input.parse(req.body);
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user.claims?.sub || user.id;
       
       // Platform fee: 50 cents per entry
       const PLATFORM_FEE = 50; // 50 cents
@@ -138,7 +138,7 @@ export async function registerRoutes(
   app.post(api.bets.create.path, isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user.claims?.sub || user.id;
       
       const input = api.bets.create.input.parse(req.body);
       
@@ -185,7 +185,7 @@ export async function registerRoutes(
 
   app.get(api.bets.list.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const bets = await storage.getUserBets(userId);
     res.json(bets);
   });
@@ -231,7 +231,7 @@ export async function registerRoutes(
 
   app.post(api.tournaments.join.path, isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     
     try {
       const tournament = await storage.getTournament(Number(req.params.id));
@@ -553,7 +553,7 @@ export async function registerRoutes(
 
   app.post("/api/challenges/:id/join", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const challengeId = Number(req.params.id);
 
     try {
@@ -618,7 +618,7 @@ export async function registerRoutes(
   // Submit score for tiered challenge progression
   app.post("/api/challenges/:id/submit", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const challengeId = Number(req.params.id);
 
     try {
@@ -711,7 +711,7 @@ export async function registerRoutes(
   // Instant Challenge - Create a challenge for a game and join immediately
   app.post("/api/challenges/instant", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const { gameId, metric } = req.body;
 
     try {
@@ -797,7 +797,7 @@ export async function registerRoutes(
   // Get user's active challenge entries
   app.get("/api/user/challenges", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     
     try {
       const entries = await storage.getUserChallengeEntries(userId);
@@ -811,7 +811,7 @@ export async function registerRoutes(
   // Admin Routes
   app.get("/api/admin/stats", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const profile = await storage.getUserProfile(userId);
     
     if (profile?.role !== 'admin') {
@@ -839,7 +839,7 @@ export async function registerRoutes(
 
   app.post("/api/admin/set-role", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const userId = user.id;
+    const userId = user.claims?.sub || user.id;
     const profile = await storage.getUserProfile(userId);
     
     if (profile?.role !== 'admin') {
@@ -1405,10 +1405,8 @@ export async function registerRoutes(
   app.get("/api/user/profile", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user.claims?.sub || user.id;
       const profile = await storage.getUserProfile(userId);
-      
-      console.log("[Profile Debug] userId:", userId, "profile:", JSON.stringify(profile));
       
       // Prevent caching for balance updates
       res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -1430,7 +1428,7 @@ export async function registerRoutes(
   app.get("/api/user/transactions", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user.claims?.sub || user.id;
       const transactions = await storage.getUserTransactions(userId);
       res.json(transactions || []);
     } catch (error) {
@@ -1442,7 +1440,7 @@ export async function registerRoutes(
   app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const userId = user.id;
+      const userId = user.claims?.sub || user.id;
       
       const allowedFields = ['avatarUrl', 'bio', 'twitterHandle', 'discordId', 'instagramHandle', 'tiktokHandle', 'psnId', 'xboxGamertag', 'steamId', 'epicGamesId', 'riotId', 'activisionId'];
       const sanitizedData: Record<string, string> = {};
