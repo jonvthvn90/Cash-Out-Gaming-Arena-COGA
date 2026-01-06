@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries, linkedAccounts,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries, linkedAccounts, matchVerificationRequests,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount, type MatchVerificationRequest, type InsertMatchVerificationRequest,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or, sql, count } from "drizzle-orm";
@@ -548,6 +548,71 @@ export class DatabaseStorage implements IStorage {
 
   generateVerificationCode(): string {
     return 'CASHOUT-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  }
+
+  // Match Verification Requests
+  async createMatchVerificationRequest(data: InsertMatchVerificationRequest): Promise<MatchVerificationRequest> {
+    const [request] = await db.insert(matchVerificationRequests).values(data).returning();
+    return request;
+  }
+
+  async getMatchVerificationRequest(id: number): Promise<MatchVerificationRequest | undefined> {
+    const [request] = await db.select().from(matchVerificationRequests).where(eq(matchVerificationRequests.id, id));
+    return request;
+  }
+
+  async getMatchVerificationRequestByMatchId(matchId: number): Promise<MatchVerificationRequest | undefined> {
+    const [request] = await db.select().from(matchVerificationRequests)
+      .where(eq(matchVerificationRequests.matchId, matchId))
+      .orderBy(desc(matchVerificationRequests.createdAt));
+    return request;
+  }
+
+  async getPendingVerificationRequests(): Promise<(MatchVerificationRequest & { match: Match })[]> {
+    const requests = await db.select().from(matchVerificationRequests)
+      .where(eq(matchVerificationRequests.status, 'pending'))
+      .orderBy(desc(matchVerificationRequests.createdAt));
+    
+    const withMatches = await Promise.all(requests.map(async (req) => {
+      const match = await this.getMatch(req.matchId);
+      return { ...req, match: match! };
+    }));
+    
+    return withMatches.filter(r => r.match);
+  }
+
+  async updateMatchVerificationRequest(id: number, data: Partial<MatchVerificationRequest>): Promise<MatchVerificationRequest> {
+    const [updated] = await db.update(matchVerificationRequests)
+      .set(data)
+      .where(eq(matchVerificationRequests.id, id))
+      .returning();
+    return updated;
+  }
+
+  async approveVerificationRequest(id: number, adminId: string, notes?: string): Promise<MatchVerificationRequest> {
+    const [updated] = await db.update(matchVerificationRequests)
+      .set({ 
+        status: 'approved', 
+        reviewedBy: adminId, 
+        reviewNotes: notes,
+        reviewedAt: new Date()
+      })
+      .where(eq(matchVerificationRequests.id, id))
+      .returning();
+    return updated;
+  }
+
+  async rejectVerificationRequest(id: number, adminId: string, notes?: string): Promise<MatchVerificationRequest> {
+    const [updated] = await db.update(matchVerificationRequests)
+      .set({ 
+        status: 'rejected', 
+        reviewedBy: adminId, 
+        reviewNotes: notes,
+        reviewedAt: new Date()
+      })
+      .where(eq(matchVerificationRequests.id, id))
+      .returning();
+    return updated;
   }
 }
 

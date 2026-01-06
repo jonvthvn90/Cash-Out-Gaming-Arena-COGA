@@ -294,6 +294,29 @@ export const matchStatsSnapshot = pgTable("match_stats_snapshot", {
 
 export type MatchStatsSnapshot = typeof matchStatsSnapshot.$inferSelect;
 
+// Match Verification Requests - For admin review of match results
+export const matchVerificationRequests = pgTable("match_verification_requests", {
+  id: serial("id").primaryKey(),
+  matchId: integer("match_id").notNull(),
+  submittedBy: text("submitted_by").notNull(), // User ID who submitted the result
+  claimedWinnerId: text("claimed_winner_id").notNull(), // The claimed winner
+  scorePlayer1: integer("score_player1").default(0),
+  scorePlayer2: integer("score_player2").default(0),
+  proofType: text("proof_type").notNull(), // 'api', 'screenshot', 'twitch'
+  proofUrl: text("proof_url"), // Screenshot or Twitch clip URL
+  apiVerified: boolean("api_verified").default(false), // If verified by game API
+  apiVerificationData: jsonb("api_verification_data"), // Stats diff from API
+  status: text("status").notNull().default("pending"), // 'pending', 'approved', 'rejected', 'auto_approved'
+  reviewedBy: text("reviewed_by"), // Admin ID who reviewed
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+export const insertMatchVerificationRequestSchema = createInsertSchema(matchVerificationRequests).omit({ id: true, createdAt: true, reviewedAt: true });
+export type MatchVerificationRequest = typeof matchVerificationRequests.$inferSelect;
+export type InsertMatchVerificationRequest = z.infer<typeof insertMatchVerificationRequestSchema>;
+
 // News/Blog
 export const news = pgTable("news", {
   id: serial("id").primaryKey(),
