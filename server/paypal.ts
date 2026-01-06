@@ -111,7 +111,7 @@ export async function createPaypalOrder(req: Request, res: Response) {
           },
         ],
       },
-      prefer: "return=minimal",
+      prefer: "return=representation",
     };
 
     const { body, ...httpResponse } =
