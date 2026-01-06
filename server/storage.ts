@@ -4,7 +4,7 @@ import {
   type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount, type MatchVerificationRequest, type InsertMatchVerificationRequest,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
-import { eq, desc, and, or, sql, count } from "drizzle-orm";
+import { eq, desc, and, or, sql, count, ne } from "drizzle-orm";
 
 export interface IStorage {
   // Games
@@ -331,7 +331,16 @@ export class DatabaseStorage implements IStorage {
 
   // Challenges
   async getChallenges(): Promise<Challenge[]> {
-    return await db.select().from(challenges).orderBy(desc(challenges.createdAt));
+    // Only return active challenges (exclude expired)
+    return await db.select().from(challenges)
+      .where(ne(challenges.status, 'expired'))
+      .orderBy(desc(challenges.createdAt));
+  }
+  
+  async getActiveChallenges(): Promise<Challenge[]> {
+    return await db.select().from(challenges)
+      .where(eq(challenges.status, 'active'))
+      .orderBy(desc(challenges.createdAt));
   }
 
   async getChallenge(id: number): Promise<Challenge | undefined> {

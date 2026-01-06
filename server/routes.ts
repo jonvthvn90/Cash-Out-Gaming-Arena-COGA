@@ -600,6 +600,11 @@ export async function registerRoutes(
       if (!challenge) {
         return res.status(404).json({ message: "Challenge not found" });
       }
+      
+      // Block joining expired or inactive challenges
+      if (challenge.status !== 'active') {
+        return res.status(400).json({ message: "This challenge is no longer active" });
+      }
 
       // Check if already joined
       const existing = await storage.getChallengeEntry(challengeId, userId);

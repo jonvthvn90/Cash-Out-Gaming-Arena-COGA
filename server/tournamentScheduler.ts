@@ -1,7 +1,7 @@
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { SUPPORTED_GAMES } from "./gameConfig";
-import { eq, and, gte, lte } from "drizzle-orm";
+import { eq, and, gte, lte, sql } from "drizzle-orm";
 
 const HOURS_AHEAD = 24;
 const SCHEDULER_INTERVAL_MS = 30 * 60 * 1000;
@@ -177,19 +177,127 @@ export async function updateTournamentStatuses(): Promise<void> {
     );
 }
 
+export async function expireChallenges(): Promise<number> {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  
+  // Find challenges that should expire
+  const expiring = await db
+    .select({ id: schema.challenges.id, entryFee: schema.challenges.entryFee })
+    .from(schema.challenges)
+    .where(
+      and(
+        eq(schema.challenges.status, "active"),
+        lte(schema.challenges.createdAt, oneHourAgo)
+      )
+    );
+  
+  if (expiring.length === 0) return 0;
+  
+  // Process each expiring challenge in a transaction
+  for (const challenge of expiring) {
+    try {
+      await db.transaction(async (tx) => {
+        // Check if already expired (idempotent guard)
+        const [currentChallenge] = await tx
+          .select({ status: schema.challenges.status })
+          .from(schema.challenges)
+          .where(eq(schema.challenges.id, challenge.id));
+        
+        if (currentChallenge?.status !== 'active') return;
+        
+        // Get all entries for this challenge
+        const entries = await tx
+          .select()
+          .from(schema.challengeEntries)
+          .where(eq(schema.challengeEntries.challengeId, challenge.id));
+        
+        // Process refunds and close entries atomically
+        for (const entry of entries) {
+          // Only refund if no progress made (totalEarned=0 and currentScore=0)
+          if ((entry.totalEarned || 0) === 0 && (entry.currentScore || 0) === 0) {
+            const refundAmount = challenge.entryFee || 0;
+            if (refundAmount > 0) {
+              // Check if refund already processed (idempotent guard)
+              const existingRefund = await tx
+                .select({ id: schema.transactions.id })
+                .from(schema.transactions)
+                .where(
+                  and(
+                    eq(schema.transactions.userId, entry.userId),
+                    eq(schema.transactions.type, 'refund'),
+                    sql`${schema.transactions.description} LIKE ${'%challenge #' + challenge.id + '%'}`
+                  )
+                )
+                .limit(1);
+              
+              if (existingRefund.length === 0) {
+                // Record refund transaction
+                await tx.insert(schema.transactions).values({
+                  userId: entry.userId,
+                  type: 'refund',
+                  amount: refundAmount,
+                  status: 'completed',
+                  description: `Challenge expired - entry fee refund for challenge #${challenge.id}`
+                });
+                
+                // Update balance
+                await tx
+                  .update(schema.usersExtended)
+                  .set({ balance: sql`${schema.usersExtended.balance} + ${refundAmount}` })
+                  .where(eq(schema.usersExtended.id, entry.userId));
+                
+                console.log(`[TournamentScheduler] Refunded $${(refundAmount / 100).toFixed(2)} to user ${entry.userId} for expired challenge ${challenge.id}`);
+              }
+            }
+          }
+          
+          // Mark entry as completed (closed) with timestamp
+          await tx
+            .update(schema.challengeEntries)
+            .set({ completedAt: new Date() })
+            .where(
+              and(
+                eq(schema.challengeEntries.id, entry.id),
+                sql`${schema.challengeEntries.completedAt} IS NULL`
+              )
+            );
+        }
+        
+        // Mark challenge as expired (all changes atomic)
+        await tx
+          .update(schema.challenges)
+          .set({ status: "expired" })
+          .where(eq(schema.challenges.id, challenge.id));
+      });
+    } catch (err) {
+      console.error(`[TournamentScheduler] Failed to expire challenge ${challenge.id}:`, err);
+      // Transaction rolled back, will retry next scheduler run
+    }
+  }
+  
+  console.log(`[TournamentScheduler] Expired ${expiring.length} challenges`);
+  return expiring.length;
+}
+
 let schedulerInterval: NodeJS.Timeout | null = null;
 
 export function startTournamentScheduler(): void {
   console.log("[TournamentScheduler] Initializing tournament scheduler...");
   
+  // Run initial tasks
   seedHourlyTournaments().catch(err => {
     console.error("[TournamentScheduler] Initial seed failed:", err);
+  });
+  
+  expireChallenges().catch(err => {
+    console.error("[TournamentScheduler] Initial challenge expiration failed:", err);
   });
   
   schedulerInterval = setInterval(async () => {
     try {
       await seedHourlyTournaments();
       await updateTournamentStatuses();
+      await expireChallenges();
     } catch (err) {
       console.error("[TournamentScheduler] Scheduled run failed:", err);
     }
