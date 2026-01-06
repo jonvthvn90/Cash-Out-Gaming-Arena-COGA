@@ -17,6 +17,18 @@ import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 import { startTournamentScheduler } from "./tournamentScheduler";
 import { startNewsScheduler } from "./newsAggregator";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { 
+  fetchPlayerStats, 
+  getPlayerStatsForGame, 
+  verifyLinkedAccountHasStats,
+  captureMatchStartSnapshot,
+  captureMatchEndSnapshot,
+  determineMatchWinner,
+  processMatchPayout,
+  startStatsPolling,
+  isGameSupported,
+  getGameConfigId
+} from "./statsTrackingService";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -1615,10 +1627,180 @@ export async function registerRoutes(
     }
   });
 
+  // Stats Verification & Tracking APIs
+  app.get("/api/stats/verify/:gameId", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      let { gameId } = req.params;
+
+      // Convert numeric game ID to string config ID if needed
+      if (!isNaN(parseInt(gameId))) {
+        const configId = await getGameConfigId(parseInt(gameId));
+        if (configId) gameId = configId;
+      }
+
+      const result = await verifyLinkedAccountHasStats(userId, gameId);
+      res.json(result);
+    } catch (error) {
+      console.error("Stats verification error:", error);
+      res.status(500).json({ hasStats: false, message: "Failed to verify stats" });
+    }
+  });
+
+  app.get("/api/stats/:gameId", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      let { gameId } = req.params;
+
+      // Convert numeric game ID to string config ID if needed
+      if (!isNaN(parseInt(gameId))) {
+        const configId = await getGameConfigId(parseInt(gameId));
+        if (configId) gameId = configId;
+      }
+
+      const stats = await getPlayerStatsForGame(userId, gameId);
+      if (!stats) {
+        return res.status(404).json({ error: "No stats found for this game" });
+      }
+      res.json(stats);
+    } catch (error) {
+      console.error("Fetch stats error:", error);
+      res.status(500).json({ error: "Failed to fetch player stats" });
+    }
+  });
+
+  app.post("/api/matches/:matchId/start-tracking", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const matchId = parseInt(req.params.matchId);
+      let { gameId } = req.body;
+
+      // Convert numeric game ID to string config ID if needed
+      if (typeof gameId === 'number' || !isNaN(parseInt(gameId))) {
+        const configId = await getGameConfigId(parseInt(gameId));
+        if (configId) gameId = configId;
+      }
+
+      // Check if game supports automatic tracking
+      if (!isGameSupported(gameId)) {
+        return res.status(400).json({ 
+          error: "This game requires manual verification",
+          supportsAutoTracking: false,
+          message: "Use screenshot or Twitch stream verification for this game"
+        });
+      }
+
+      const success = await captureMatchStartSnapshot(matchId, userId, gameId);
+      if (!success) {
+        return res.status(400).json({ error: "Could not capture start snapshot - ensure gaming account is linked" });
+      }
+      res.json({ message: "Match tracking started", supportsAutoTracking: true });
+    } catch (error) {
+      console.error("Start tracking error:", error);
+      res.status(500).json({ error: "Failed to start match tracking" });
+    }
+  });
+
+  app.post("/api/matches/:matchId/end-tracking", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub;
+      const matchId = parseInt(req.params.matchId);
+      let { gameId } = req.body;
+
+      // Convert numeric game ID to string config ID if needed
+      if (typeof gameId === 'number' || !isNaN(parseInt(gameId))) {
+        const configId = await getGameConfigId(parseInt(gameId));
+        if (configId) gameId = configId;
+      }
+
+      // Check if game supports automatic tracking
+      if (!isGameSupported(gameId)) {
+        return res.status(400).json({ 
+          error: "This game requires manual verification",
+          supportsAutoTracking: false,
+          message: "Use screenshot or Twitch stream verification for this game"
+        });
+      }
+
+      const success = await captureMatchEndSnapshot(matchId, userId, gameId);
+      if (!success) {
+        return res.status(400).json({ error: "Could not capture end snapshot" });
+      }
+      res.json({ message: "Match tracking ended", supportsAutoTracking: true });
+    } catch (error) {
+      console.error("End tracking error:", error);
+      res.status(500).json({ error: "Failed to end match tracking" });
+    }
+  });
+
+  app.post("/api/matches/:matchId/resolve", isAuthenticated, async (req, res) => {
+    try {
+      const matchId = parseInt(req.params.matchId);
+      let { gameId } = req.body;
+      
+      // Convert numeric game ID to string config ID if needed
+      if (gameId && (typeof gameId === 'number' || !isNaN(parseInt(gameId)))) {
+        const configId = await getGameConfigId(parseInt(gameId));
+        if (configId) gameId = configId;
+      }
+
+      // Check if game supports automatic resolution
+      if (gameId && !isGameSupported(gameId)) {
+        return res.status(400).json({ 
+          error: "This game requires manual winner selection",
+          supportsAutoTracking: false,
+          message: "Automatic stat-based resolution not available for this game"
+        });
+      }
+
+      const { winnerId, player1Score, player2Score } = await determineMatchWinner(matchId);
+      
+      if (!winnerId) {
+        return res.status(400).json({ 
+          error: "Could not determine winner - incomplete stats or tie",
+          player1Score,
+          player2Score
+        });
+      }
+
+      res.json({ 
+        winnerId, 
+        player1Score, 
+        player2Score,
+        message: "Match resolved based on game stats"
+      });
+    } catch (error) {
+      console.error("Match resolve error:", error);
+      res.status(500).json({ error: "Failed to resolve match" });
+    }
+  });
+
+  app.post("/api/matches/:matchId/payout", isAuthenticated, async (req, res) => {
+    try {
+      const matchId = parseInt(req.params.matchId);
+      const { winnerId, wagerAmount } = req.body;
+
+      const success = await processMatchPayout(matchId, winnerId, wagerAmount);
+      if (!success) {
+        return res.status(500).json({ error: "Payout processing failed" });
+      }
+
+      res.json({ message: "Payout processed successfully" });
+    } catch (error) {
+      console.error("Payout error:", error);
+      res.status(500).json({ error: "Failed to process payout" });
+    }
+  });
+
   await seedDatabase();
   
   startTournamentScheduler();
   startNewsScheduler();
+  startStatsPolling();
 
   return httpServer;
 }

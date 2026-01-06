@@ -258,6 +258,42 @@ export const insertChallengeEntrySchema = createInsertSchema(challengeEntries);
 export type ChallengeEntry = typeof challengeEntries.$inferSelect;
 export type InsertChallengeEntry = z.infer<typeof insertChallengeEntrySchema>;
 
+// Player Stats Cache - Stores fetched stats from game APIs for linked accounts
+export const playerStatsCache = pgTable("player_stats_cache", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  platform: text("platform").notNull(), // steam, psn, xbox, riot, epic, activision
+  platformPlayerId: text("platform_player_id").notNull(), // The player's ID on the platform
+  gameId: text("game_id").notNull(), // Game identifier (lol, cs2, valorant, etc.)
+  stats: jsonb("stats").notNull().default({}), // Full stats object from API
+  wins: integer("wins").default(0),
+  losses: integer("losses").default(0),
+  kills: integer("kills").default(0),
+  deaths: integer("deaths").default(0),
+  score: integer("score").default(0),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+});
+
+export type PlayerStatsCache = typeof playerStatsCache.$inferSelect;
+
+// Match Stats Snapshot - Records player stats at match start/end for verification
+export const matchStatsSnapshot = pgTable("match_stats_snapshot", {
+  id: serial("id").primaryKey(),
+  matchId: integer("match_id").notNull(),
+  userId: text("user_id").notNull(),
+  snapshotType: text("snapshot_type").notNull(), // 'start' or 'end'
+  platform: text("platform").notNull(),
+  platformPlayerId: text("platform_player_id").notNull(),
+  gameId: text("game_id").notNull(),
+  stats: jsonb("stats").notNull().default({}),
+  wins: integer("wins").default(0),
+  kills: integer("kills").default(0),
+  score: integer("score").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type MatchStatsSnapshot = typeof matchStatsSnapshot.$inferSelect;
+
 // News/Blog
 export const news = pgTable("news", {
   id: serial("id").primaryKey(),
