@@ -1395,6 +1395,12 @@ export async function registerRoutes(
       const user = req.user as any;
       const userId = user.id;
       const profile = await storage.getUserProfile(userId);
+      
+      // Prevent caching for balance updates
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
       res.json({
         id: userId,
         balance: profile?.balance || 0,
