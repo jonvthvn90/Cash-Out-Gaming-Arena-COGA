@@ -5,6 +5,7 @@ import { createServer } from "http";
 import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from './stripeClient';
 import { WebhookHandlers } from './webhookHandlers';
+import { setupGamingOAuth } from './gamingOAuth';
 
 const app = express();
 const httpServer = createServer(app);
@@ -131,6 +132,9 @@ app.use((req, res, next) => {
   await initStripe();
   
   await registerRoutes(httpServer, app);
+  
+  // Setup gaming platform OAuth (Steam, Xbox, Epic, Riot)
+  setupGamingOAuth(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -416,8 +416,44 @@ export default function SettingsPage() {
     queryKey: ["/api/user/linked-accounts"],
   });
 
+  const { data: authStatus } = useQuery<Record<string, boolean>>({
+    queryKey: ["/api/gaming/auth-status"],
+  });
+
   const [formData, setFormData] = useState<Partial<UserProfile>>({});
   const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get('success');
+    const error = params.get('error');
+    
+    if (success) {
+      const platform = success.replace('_linked', '').toUpperCase();
+      toast({
+        title: "Account Linked",
+        description: `Your ${platform} account has been connected successfully!`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/linked-accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gaming/auth-status"] });
+      window.history.replaceState({}, '', '/settings');
+    } else if (error) {
+      const errorMessages: Record<string, string> = {
+        'steam_auth_failed': 'Steam authentication failed. Please try again.',
+        'xbox_auth_failed': 'Xbox authentication failed. Please try again.',
+        'epic_auth_failed': 'Epic Games authentication failed. Please try again.',
+        'riot_auth_failed': 'Riot Games authentication failed. Please try again.',
+        'session_expired': 'Your session expired. Please log in and try again.',
+        'auth_required': 'You must be logged in to link accounts.',
+      };
+      toast({
+        title: "Connection Failed",
+        description: errorMessages[error] || 'Failed to connect account. Please try again.',
+        variant: "destructive",
+      });
+      window.history.replaceState({}, '', '/settings');
+    }
+  }, [toast]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: Partial<UserProfile>) => {
@@ -697,6 +733,7 @@ export default function SettingsPage() {
                   {GAMING_PLATFORMS.map((platform) => {
                     const linked = getLinkedAccount(platform.id);
                     const Icon = PLATFORM_ICONS[platform.id] || Gamepad2;
+                    const isOAuthEnabled = platform.hasOAuth && authStatus?.[platform.id];
                     
                     if (linked) return null;
 
@@ -712,15 +749,27 @@ export default function SettingsPage() {
                           <div>
                             <span className="font-medium text-white">{platform.name}</span>
                             <p className="text-xs text-muted-foreground">
-                              {platform.hasOAuth ? "Quick link available" : "Verification required"}
+                              {isOAuthEnabled ? "One-click login" : platform.hasOAuth ? "OAuth not configured" : "Manual verification"}
                             </p>
                           </div>
                         </div>
-                        <LinkAccountDialog 
-                          platform={platform.id} 
-                          platformName={platform.name}
-                          onSuccess={() => {}}
-                        />
+                        {isOAuthEnabled && platform.authUrl ? (
+                          <Button 
+                            variant="default" 
+                            className="gap-2" 
+                            onClick={() => window.location.href = platform.authUrl!}
+                            data-testid={`button-oauth-${platform.id}`}
+                          >
+                            <Link2 className="w-4 h-4" />
+                            Connect
+                          </Button>
+                        ) : (
+                          <LinkAccountDialog 
+                            platform={platform.id} 
+                            platformName={platform.name}
+                            onSuccess={() => {}}
+                          />
+                        )}
                       </div>
                     );
                   })}

@@ -53,12 +53,12 @@ export type InsertLinkedAccount = z.infer<typeof insertLinkedAccountSchema>;
 
 // Gaming platforms configuration
 export const GAMING_PLATFORMS = [
-  { id: 'steam', name: 'Steam', hasOAuth: true, icon: 'steam' },
-  { id: 'epic', name: 'Epic Games', hasOAuth: true, icon: 'epic' },
-  { id: 'psn', name: 'PlayStation Network', hasOAuth: false, icon: 'playstation' },
-  { id: 'xbox', name: 'Xbox Live', hasOAuth: false, icon: 'xbox' },
-  { id: 'riot', name: 'Riot Games', hasOAuth: false, icon: 'riot' },
-  { id: 'activision', name: 'Activision', hasOAuth: false, icon: 'activision' },
+  { id: 'steam', name: 'Steam', hasOAuth: true, icon: 'steam', authUrl: '/auth/steam' },
+  { id: 'epic', name: 'Epic Games', hasOAuth: true, icon: 'epic', authUrl: '/auth/epic' },
+  { id: 'psn', name: 'PlayStation Network', hasOAuth: false, icon: 'playstation', authUrl: null },
+  { id: 'xbox', name: 'Xbox Live', hasOAuth: true, icon: 'xbox', authUrl: '/auth/xbox' },
+  { id: 'riot', name: 'Riot Games', hasOAuth: true, icon: 'riot', authUrl: '/auth/riot' },
+  { id: 'activision', name: 'Activision', hasOAuth: false, icon: 'activision', authUrl: null },
 ] as const;
 
 export type GamingPlatform = typeof GAMING_PLATFORMS[number]['id'];
