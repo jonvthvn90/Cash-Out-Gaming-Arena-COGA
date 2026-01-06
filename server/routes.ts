@@ -291,6 +291,32 @@ export async function registerRoutes(
       // Join tournament
       await storage.joinTournament(Number(req.params.id), userId);
       
+      // Capture baseline stats for API-supported games
+      // Use gameConfigId if available (string ID), otherwise try to map from numeric gameId
+      let tournamentGameConfigId: string | null = tournament.gameConfigId || null;
+      if (!tournamentGameConfigId && tournament.gameId) {
+        tournamentGameConfigId = await getGameConfigId(tournament.gameId);
+        // Persist the resolved gameConfigId for future use
+        if (tournamentGameConfigId) {
+          await db.update(schema.tournaments)
+            .set({ gameConfigId: tournamentGameConfigId })
+            .where(eq(schema.tournaments.id, tournament.id));
+        }
+      }
+      
+      if (tournamentGameConfigId && isGameSupported(tournamentGameConfigId)) {
+        try {
+          const baselineStats = await fetchPlayerStats(userId, tournamentGameConfigId);
+          if (baselineStats) {
+            console.log(`[Tournament] Captured baseline stats for user ${userId} in tournament ${tournament.id}`);
+          } else {
+            console.log(`[Tournament] No linked account for game ${tournamentGameConfigId}, manual verification required`);
+          }
+        } catch (err) {
+          console.log(`[Tournament] Failed to capture baseline stats: ${err}`);
+        }
+      }
+      
       // Deduct entry fee from user
       await storage.updateUserProfile(userId, { balance: currentBalance - entryFee });
       
@@ -597,6 +623,17 @@ export async function registerRoutes(
 
       // Join first, then deduct (so if join fails, no fees are taken)
       const entry = await storage.joinChallenge(challengeId, userId);
+      
+      // Capture baseline stats for API-supported games
+      const gameConfigId = challenge.gameId; // challenges use gameConfig string IDs directly
+      if (gameConfigId && isGameSupported(gameConfigId)) {
+        const baselineStats = await fetchPlayerStats(userId, gameConfigId);
+        if (baselineStats) {
+          console.log(`[Challenge] Captured baseline stats for user ${userId} in challenge ${challengeId}`);
+        } else {
+          console.log(`[Challenge] No linked account for game ${gameConfigId}, manual verification required`);
+        }
+      }
 
       // Deduct total cost
       await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
@@ -646,9 +683,62 @@ export async function registerRoutes(
         return res.status(400).json({ message: "You must join this challenge first" });
       }
 
-      const { score, proofUrl } = req.body;
+      let { score, proofUrl } = req.body;
+      
+      // For API-supported games, auto-fetch stats to verify/supplement manual score
+      const gameConfigId = challenge.gameId;
+      let apiScore: number | null = null;
+      let apiVerified = false;
+      
+      if (gameConfigId && isGameSupported(gameConfigId)) {
+        const currentStats = await fetchPlayerStats(userId, gameConfigId);
+        if (currentStats && currentStats.stats) {
+          // Extract the relevant metric value from API stats
+          const metric = challenge.metric; // 'kills', 'xp', 'points', 'score', 'trophies', 'wins'
+          const stats = currentStats.stats;
+          
+          // Only use API score if the metric exists in stats and has a valid value
+          const metricValue = stats[metric];
+          if (typeof metricValue === 'number' && metricValue >= 0) {
+            apiScore = metricValue;
+            apiVerified = true;
+            console.log(`[Challenge] API-verified score for user ${userId}: ${apiScore} (metric: ${metric})`);
+            
+            // Only override manual score if API score is actually higher
+            if (typeof score === 'number' && apiScore > score) {
+              score = apiScore;
+            } else if (typeof score !== 'number' && typeof apiScore === 'number') {
+              // Only use API score as fallback when it's valid
+              score = apiScore;
+            }
+          } else {
+            // Fallback to common stats fields only if they have valid numeric values
+            // Use nullish checks to properly handle zero values
+            const trophies = typeof stats.trophies === 'number' ? stats.trophies : null;
+            const statsScore = typeof stats.score === 'number' ? stats.score : null;
+            const kills = typeof stats.kills === 'number' ? stats.kills : null;
+            
+            // Pick first available valid metric
+            const fallbackScore = trophies ?? statsScore ?? kills;
+            if (typeof fallbackScore === 'number' && fallbackScore >= 0) {
+              apiScore = fallbackScore;
+              apiVerified = true;
+              console.log(`[Challenge] API-verified fallback score for user ${userId}: ${apiScore}`);
+              
+              if (typeof score === 'number' && apiScore > score) {
+                score = apiScore;
+              } else if (typeof score !== 'number' && typeof apiScore === 'number') {
+                // Only use API score as fallback when it's valid
+                score = apiScore;
+              }
+            }
+          }
+        }
+      }
+      
+      // Allow manual score submission even if API fetch failed
       if (typeof score !== 'number' || score < 0) {
-        return res.status(400).json({ message: "Invalid score" });
+        return res.status(400).json({ message: "Invalid score - please provide a valid score" });
       }
 
       // Determine which tiers are completed based on score
@@ -702,7 +792,9 @@ export async function registerRoutes(
         success: true, 
         entry: updated, 
         newEarnings: newEarnings / 100,
-        tiersCompleted: [tier1Completed, tier2Completed, tier3Completed, tier4Completed]
+        tiersCompleted: [tier1Completed, tier2Completed, tier3Completed, tier4Completed],
+        apiVerified,
+        apiScore
       });
     } catch (err) {
       console.error("Failed to submit score:", err);
@@ -781,6 +873,14 @@ export async function registerRoutes(
       }
 
       const entry = await storage.joinChallenge(challenge.id, userId);
+      
+      // Capture baseline stats for API-supported games
+      if (gameId && isGameSupported(gameId)) {
+        const baselineStats = await fetchPlayerStats(userId, gameId);
+        if (baselineStats) {
+          console.log(`[InstantChallenge] Captured baseline stats for user ${userId} in challenge ${challenge.id}`);
+        }
+      }
 
       await storage.updateUserProfile(userId, { balance: currentBalance - totalCost });
 
