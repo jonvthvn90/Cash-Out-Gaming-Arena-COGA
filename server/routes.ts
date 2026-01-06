@@ -6,7 +6,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { z } from "zod";
 import { db } from "./db";
 import * as schema from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./paypal";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
@@ -122,6 +122,19 @@ export async function registerRoutes(
       
       const match = await storage.joinMatch(Number(req.params.id), userId);
       if (!match) return res.status(404).json({ message: "Match not found or not open" });
+      
+      // Capture start snapshots for API-supported games
+      const gameConfigId = await getGameConfigId(match.gameId);
+      if (gameConfigId && isGameSupported(gameConfigId)) {
+        try {
+          await captureMatchStartSnapshot(match.id, match.player1Id, gameConfigId);
+          await captureMatchStartSnapshot(match.id, userId, gameConfigId);
+          console.log(`[Stats] Captured start snapshots for match ${match.id}`);
+        } catch (err) {
+          console.log(`[Stats] Failed to capture start snapshots: ${err}`);
+        }
+      }
+      
       res.json(match);
     } catch (err) {
       res.status(500).json({ message: "Failed to join match" });
@@ -1078,7 +1091,8 @@ export async function registerRoutes(
   // Admin Match Management
   app.post("/api/admin/matches/:id/verify", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const profile = await storage.getUserProfile(user.id);
+    const userId = user.claims?.sub || user.id;
+    const profile = await storage.getUserProfile(userId);
     if (profile?.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
     }
@@ -1094,7 +1108,8 @@ export async function registerRoutes(
 
   app.post("/api/admin/matches/:id/cancel", isAuthenticated, async (req, res) => {
     const user = req.user as any;
-    const profile = await storage.getUserProfile(user.id);
+    const userId = user.claims?.sub || user.id;
+    const profile = await storage.getUserProfile(userId);
     if (profile?.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
     }
@@ -1104,6 +1119,271 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Failed to cancel match:", err);
       res.status(500).json({ message: "Failed to cancel match" });
+    }
+  });
+
+  // Match Verification Request System
+  // Player submits match result for verification
+  const submitResultSchema = z.object({
+    claimedWinnerId: z.string().min(1, "Winner ID is required"),
+    scorePlayer1: z.number().optional().default(0),
+    scorePlayer2: z.number().optional().default(0),
+    proofUrl: z.string().url().optional().nullable(),
+    proofType: z.enum(['screenshot', 'twitch']).optional().default('screenshot')
+  });
+
+  app.post("/api/matches/:id/submit-result", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.claims?.sub || user.id;
+      const matchId = Number(req.params.id);
+      
+      // Validate input
+      const parseResult = submitResultSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ message: parseResult.error.errors[0].message });
+      }
+      const { claimedWinnerId, scorePlayer1, scorePlayer2, proofUrl, proofType } = parseResult.data;
+
+      const match = await storage.getMatch(matchId);
+      if (!match) {
+        return res.status(404).json({ message: "Match not found" });
+      }
+
+      if (match.player1Id !== userId && match.player2Id !== userId) {
+        return res.status(403).json({ message: "Only match participants can submit results" });
+      }
+
+      if (match.status !== 'in_progress') {
+        return res.status(400).json({ message: "Match is not in progress" });
+      }
+
+      // Validate claimedWinnerId is a match participant
+      if (claimedWinnerId !== match.player1Id && claimedWinnerId !== match.player2Id) {
+        return res.status(400).json({ message: "Claimed winner must be a match participant" });
+      }
+
+      // Check if this user already submitted a pending request for this match
+      const existingRequests = await db.select().from(schema.matchVerificationRequests)
+        .where(and(
+          eq(schema.matchVerificationRequests.matchId, matchId),
+          eq(schema.matchVerificationRequests.submittedBy, userId),
+          eq(schema.matchVerificationRequests.status, 'pending')
+        ));
+      
+      if (existingRequests.length > 0) {
+        return res.status(400).json({ message: "You already have a pending verification request for this match" });
+      }
+
+      // Try API verification for supported games
+      const game = await storage.getGame(match.gameId);
+      const gameConfigId = game ? await getGameConfigId(match.gameId) : null;
+      let apiVerified = false;
+      let apiVerificationData = null;
+
+      if (gameConfigId && isGameSupported(gameConfigId)) {
+        try {
+          // Get end snapshots for both players
+          await captureMatchEndSnapshot(matchId, match.player1Id, gameConfigId);
+          if (match.player2Id) {
+            await captureMatchEndSnapshot(matchId, match.player2Id, gameConfigId);
+          }
+
+          // Determine winner from API stats
+          const apiResult = await determineMatchWinner(matchId);
+          if (apiResult.winnerId) {
+            apiVerified = true;
+            apiVerificationData = apiResult;
+            
+            // If API verification matches claimed result, auto-approve
+            if (apiResult.winnerId === claimedWinnerId) {
+              const verificationRequest = await storage.createMatchVerificationRequest({
+                matchId,
+                submittedBy: userId,
+                claimedWinnerId,
+                scorePlayer1: scorePlayer1 || 0,
+                scorePlayer2: scorePlayer2 || 0,
+                proofType: 'api',
+                proofUrl: null,
+                apiVerified: true,
+                apiVerificationData,
+                status: 'auto_approved'
+              });
+
+              // Complete the match with API-verified winner
+              await storage.verifyMatch(matchId, claimedWinnerId);
+              await processMatchPayout(matchId, claimedWinnerId, match.wagerAmount || 0);
+
+              return res.json({ 
+                message: "Match result verified automatically via game API",
+                verificationRequest,
+                autoApproved: true
+              });
+            }
+          }
+        } catch (err) {
+          console.error("API verification failed:", err);
+        }
+      }
+
+      // If no API or API doesn't match, create pending request for admin review
+      const verificationRequest = await storage.createMatchVerificationRequest({
+        matchId,
+        submittedBy: userId,
+        claimedWinnerId,
+        scorePlayer1: scorePlayer1 || 0,
+        scorePlayer2: scorePlayer2 || 0,
+        proofType: proofType || 'screenshot',
+        proofUrl,
+        apiVerified,
+        apiVerificationData,
+        status: 'pending'
+      });
+
+      res.json({ 
+        message: "Match result submitted for admin verification",
+        verificationRequest,
+        autoApproved: false
+      });
+    } catch (err) {
+      console.error("Failed to submit match result:", err);
+      res.status(500).json({ message: "Failed to submit match result" });
+    }
+  });
+
+  // Admin: Get pending verification requests
+  app.get("/api/admin/verification-requests", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.claims?.sub || user.id;
+      const profile = await storage.getUserProfile(userId);
+      if (profile?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const requests = await storage.getPendingVerificationRequests();
+      
+      // Enhance with player info
+      const enhancedRequests = await Promise.all(requests.map(async (req) => {
+        const player1 = await storage.getUserProfile(req.match.player1Id);
+        const player2 = req.match.player2Id ? await storage.getUserProfile(req.match.player2Id) : null;
+        const submitter = await storage.getUserProfile(req.submittedBy);
+        const game = await storage.getGame(req.match.gameId);
+        return {
+          ...req,
+          player1: player1 ? { id: req.match.player1Id, username: player1.username } : null,
+          player2: player2 ? { id: req.match.player2Id, username: player2.username } : null,
+          submitter: submitter ? { id: req.submittedBy, username: submitter.username } : null,
+          game: game ? { id: game.id, name: game.name } : null
+        };
+      }));
+
+      res.json(enhancedRequests);
+    } catch (err) {
+      console.error("Failed to get verification requests:", err);
+      res.status(500).json({ message: "Failed to get verification requests" });
+    }
+  });
+
+  // Admin: Approve verification request
+  app.post("/api/admin/verification-requests/:id/approve", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.claims?.sub || user.id;
+      const profile = await storage.getUserProfile(userId);
+      if (profile?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const requestId = Number(req.params.id);
+      const { notes } = req.body;
+
+      const verificationRequest = await storage.getMatchVerificationRequest(requestId);
+      if (!verificationRequest) {
+        return res.status(404).json({ message: "Verification request not found" });
+      }
+
+      if (verificationRequest.status !== 'pending') {
+        return res.status(400).json({ message: "Request already processed" });
+      }
+
+      // Approve the request
+      await storage.approveVerificationRequest(requestId, userId, notes);
+
+      // Complete the match with the claimed winner
+      const match = await storage.getMatch(verificationRequest.matchId);
+      if (match) {
+        await storage.verifyMatch(match.id, verificationRequest.claimedWinnerId);
+        await processMatchPayout(match.id, verificationRequest.claimedWinnerId, match.wagerAmount || 0);
+      }
+
+      res.json({ message: "Verification request approved, match completed" });
+    } catch (err) {
+      console.error("Failed to approve verification request:", err);
+      res.status(500).json({ message: "Failed to approve verification request" });
+    }
+  });
+
+  // Admin: Reject verification request
+  app.post("/api/admin/verification-requests/:id/reject", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.claims?.sub || user.id;
+      const profile = await storage.getUserProfile(userId);
+      if (profile?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const requestId = Number(req.params.id);
+      const { notes } = req.body;
+
+      const verificationRequest = await storage.getMatchVerificationRequest(requestId);
+      if (!verificationRequest) {
+        return res.status(404).json({ message: "Verification request not found" });
+      }
+
+      if (verificationRequest.status !== 'pending') {
+        return res.status(400).json({ message: "Request already processed" });
+      }
+
+      // Reject the request - match stays in disputed state
+      await storage.rejectVerificationRequest(requestId, userId, notes);
+
+      // Update match to disputed status
+      const match = await storage.getMatch(verificationRequest.matchId);
+      if (match) {
+        await db.update(schema.matches)
+          .set({ status: 'disputed' })
+          .where(eq(schema.matches.id, match.id));
+      }
+
+      res.json({ message: "Verification request rejected, match marked as disputed" });
+    } catch (err) {
+      console.error("Failed to reject verification request:", err);
+      res.status(500).json({ message: "Failed to reject verification request" });
+    }
+  });
+
+  // Get verification request status for a match
+  app.get("/api/matches/:id/verification-status", isAuthenticated, async (req, res) => {
+    try {
+      const matchId = Number(req.params.id);
+      const request = await storage.getMatchVerificationRequestByMatchId(matchId);
+      
+      if (!request) {
+        return res.json({ hasRequest: false });
+      }
+
+      res.json({ 
+        hasRequest: true, 
+        status: request.status,
+        apiVerified: request.apiVerified,
+        createdAt: request.createdAt,
+        reviewedAt: request.reviewedAt
+      });
+    } catch (err) {
+      console.error("Failed to get verification status:", err);
+      res.status(500).json({ message: "Failed to get verification status" });
     }
   });
 

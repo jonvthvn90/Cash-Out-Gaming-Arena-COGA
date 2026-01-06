@@ -133,6 +133,19 @@ async function upsertPlayerStatsCache(
 }
 
 export async function captureMatchStartSnapshot(matchId: number, userId: string, gameId: string): Promise<boolean> {
+  // Check if start snapshot already exists (idempotent)
+  const existingSnapshot = await db.select().from(matchStatsSnapshot)
+    .where(and(
+      eq(matchStatsSnapshot.matchId, matchId),
+      eq(matchStatsSnapshot.userId, userId),
+      eq(matchStatsSnapshot.snapshotType, 'start')
+    )).limit(1);
+  
+  if (existingSnapshot.length > 0) {
+    console.log(`[StatsTracker] Start snapshot already exists for match ${matchId}, user ${userId}`);
+    return true;
+  }
+
   const stats = await fetchPlayerStats(userId, gameId);
   if (!stats) return false;
 
@@ -160,6 +173,32 @@ export async function captureMatchStartSnapshot(matchId: number, userId: string,
 }
 
 export async function captureMatchEndSnapshot(matchId: number, userId: string, gameId: string): Promise<boolean> {
+  // Check if start snapshot exists - required for comparison
+  const startSnapshot = await db.select().from(matchStatsSnapshot)
+    .where(and(
+      eq(matchStatsSnapshot.matchId, matchId),
+      eq(matchStatsSnapshot.userId, userId),
+      eq(matchStatsSnapshot.snapshotType, 'start')
+    )).limit(1);
+  
+  if (startSnapshot.length === 0) {
+    console.log(`[StatsTracker] No start snapshot for match ${matchId}, user ${userId} - cannot capture end snapshot`);
+    return false;
+  }
+
+  // Check if end snapshot already exists (idempotent)
+  const existingEndSnapshot = await db.select().from(matchStatsSnapshot)
+    .where(and(
+      eq(matchStatsSnapshot.matchId, matchId),
+      eq(matchStatsSnapshot.userId, userId),
+      eq(matchStatsSnapshot.snapshotType, 'end')
+    )).limit(1);
+  
+  if (existingEndSnapshot.length > 0) {
+    console.log(`[StatsTracker] End snapshot already exists for match ${matchId}, user ${userId}`);
+    return true;
+  }
+
   const stats = await fetchPlayerStats(userId, gameId);
   if (!stats) return false;
 
