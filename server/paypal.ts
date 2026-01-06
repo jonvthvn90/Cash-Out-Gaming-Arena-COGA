@@ -26,16 +26,16 @@ if (!PAYPAL_CLIENT_SECRET) {
   console.warn("Missing PAYPAL_CLIENT_SECRET - PayPal integration disabled");
 }
 
+// Use production PayPal if PAYPAL_LIVE env var is set, or if in production deployment
+const usePayPalProduction = process.env.PAYPAL_LIVE === 'true' || process.env.REPLIT_DEPLOYMENT === '1';
+
 const client = PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET ? new Client({
   clientCredentialsAuthCredentials: {
     oAuthClientId: PAYPAL_CLIENT_ID,
     oAuthClientSecret: PAYPAL_CLIENT_SECRET,
   },
   timeout: 0,
-  environment:
-                process.env.NODE_ENV === "production"
-                  ? Environment.Production
-                  : Environment.Sandbox,
+  environment: usePayPalProduction ? Environment.Production : Environment.Sandbox,
   logging: {
     logLevel: LogLevel.Info,
     logRequest: {

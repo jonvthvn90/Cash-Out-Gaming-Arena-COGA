@@ -45,3 +45,4 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "stripe:2.0.0", "javascri
 
 [userenv.shared]
 STRIPE_PUBLISHABLE_KEY = "pk_live_51Sm9kiAQiEAHSpghUPzNqNjbCge0bCs2vgso3B1E6suFxNtK5D1lxRiMaJVr9bt0QvslrQinahv1n35SvVkJltmU00J91f7ojy"
+PAYPAL_LIVE = "true"

@@ -1244,21 +1244,44 @@ export async function registerRoutes(
       const profile = await storage.getUserProfile(userId);
       let customerId = (profile as any)?.stripeCustomerId;
       
-      if (!customerId) {
+      // Always try to create session, if customer doesn't exist create a new one
+      const createNewCustomer = async () => {
         const customer = await stripeService.createCustomer(user.email || `user_${userId}@cashoutgaming.com`, userId);
-        customerId = customer.id;
-        // Persist the Stripe customer ID to the user profile
-        await storage.updateUserProfile(userId, { stripeCustomerId: customerId });
+        await storage.updateUserProfile(userId, { stripeCustomerId: customer.id });
+        return customer.id;
+      };
+      
+      if (!customerId) {
+        customerId = await createNewCustomer();
       }
 
       const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
-      const session = await stripeService.createDepositSession(
-        customerId,
-        amount,
-        userId,
-        `${baseUrl}/wallet?success=true&session_id={CHECKOUT_SESSION_ID}`,
-        `${baseUrl}/wallet?canceled=true`
-      );
+      
+      // Try to create session, recreate customer if it doesn't exist in this Stripe environment
+      let session;
+      try {
+        session = await stripeService.createDepositSession(
+          customerId,
+          amount,
+          userId,
+          `${baseUrl}/wallet?success=true&session_id={CHECKOUT_SESSION_ID}`,
+          `${baseUrl}/wallet?canceled=true`
+        );
+      } catch (stripeError: any) {
+        // If customer doesn't exist (switched from test to live mode), create a new one
+        if (stripeError?.code === 'resource_missing') {
+          customerId = await createNewCustomer();
+          session = await stripeService.createDepositSession(
+            customerId,
+            amount,
+            userId,
+            `${baseUrl}/wallet?success=true&session_id={CHECKOUT_SESSION_ID}`,
+            `${baseUrl}/wallet?canceled=true`
+          );
+        } else {
+          throw stripeError;
+        }
+      }
 
       res.json({ url: session.url, sessionId: session.id });
     } catch (error: any) {
