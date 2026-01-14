@@ -310,6 +310,67 @@ export async function getEAFCPlayer(name: string): Promise<PlayerStats | null> {
   };
 }
 
+// Marvel Rivals API (Community API at marvelrivalsapi.com)
+const MARVELRIVALS_BASE = 'https://marvelrivalsapi.com/api/v1';
+
+async function fetchMarvelRivals(endpoint: string): Promise<any> {
+  const apiKey = process.env.MARVELRIVALS_API_KEY;
+  const cacheKey = `marvelrivals:${endpoint}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const headers: Record<string, string> = { 'Accept': 'application/json' };
+    if (apiKey) headers['x-api-key'] = apiKey;
+    
+    const response = await fetch(`${MARVELRIVALS_BASE}${endpoint}`, { headers });
+    if (!response.ok) {
+      console.error(`Marvel Rivals API error: ${response.status}`);
+      return null;
+    }
+    
+    const data = await response.json();
+    setCache(cacheKey, data);
+    return data;
+  } catch (error) {
+    console.error('Marvel Rivals API error:', error);
+    return null;
+  }
+}
+
+export async function getMarvelRivalsPlayer(username: string): Promise<PlayerStats | null> {
+  const encodedName = encodeURIComponent(username);
+  const data = await fetchMarvelRivals(`/player/${encodedName}`);
+  if (!data) return null;
+
+  return {
+    playerId: data.uid?.toString() || username,
+    playerName: data.name || username,
+    gameId: 'marvelrivals',
+    stats: {
+      level: data.player?.level,
+      rank: data.player?.rank?.rank,
+      rankScore: data.player?.info?.rank_game_season?.['1001001']?.rank_score,
+      wins: data.player?.info?.rank_game_season?.['1001001']?.win_count,
+      completedAchievements: data.player?.info?.completed_achievements,
+      platform: data.player?.info?.login_os,
+      playerIcon: data.player?.icon?.player_icon
+    },
+    lastUpdated: new Date().toISOString()
+  };
+}
+
+export async function getMarvelRivalsHeroes(): Promise<any[]> {
+  const data = await fetchMarvelRivals('/heroes');
+  return data || [];
+}
+
+export async function getMarvelRivalsMatchHistory(username: string): Promise<any[]> {
+  const encodedName = encodeURIComponent(username);
+  const data = await fetchMarvelRivals(`/player/${encodedName}/match-history`);
+  return data?.matches || [];
+}
+
 // Get all supported games info
 export function getSupportedGames() {
   return SUPPORTED_GAMES;

@@ -11,7 +11,7 @@ import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "./payp
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
 import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
-import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer } from "./gameStatsService";
+import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer, getMarvelRivalsPlayer, getMarvelRivalsHeroes, getMarvelRivalsMatchHistory } from "./gameStatsService";
 import { COMPETITION_RULES } from "./competitionRulesSeed";
 import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 import { startTournamentScheduler } from "./tournamentScheduler";
@@ -522,6 +522,37 @@ export async function registerRoutes(
       res.json(stats);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch EA FC player" });
+    }
+  });
+
+  // Marvel Rivals API routes
+  app.get("/api/marvelrivals/player/:username", async (req, res) => {
+    try {
+      const stats = await getMarvelRivalsPlayer(req.params.username);
+      if (!stats) {
+        return res.status(404).json({ error: "Player not found or API not configured" });
+      }
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch Marvel Rivals player" });
+    }
+  });
+
+  app.get("/api/marvelrivals/heroes", async (req, res) => {
+    try {
+      const heroes = await getMarvelRivalsHeroes();
+      res.json(heroes);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch Marvel Rivals heroes" });
+    }
+  });
+
+  app.get("/api/marvelrivals/player/:username/match-history", async (req, res) => {
+    try {
+      const matches = await getMarvelRivalsMatchHistory(req.params.username);
+      res.json(matches);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch match history" });
     }
   });
 

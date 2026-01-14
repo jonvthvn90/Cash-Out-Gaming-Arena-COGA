@@ -4,7 +4,7 @@
 export interface GameConfig {
   id: string;
   name: string;
-  category: 'sports' | 'fighting' | 'battle_royale' | 'tactical_shooter' | 'moba' | 'racing' | 'other';
+  category: 'sports' | 'fighting' | 'battle_royale' | 'tactical_shooter' | 'moba' | 'racing' | 'hero_shooter' | 'other';
   platforms: string[];
   apiProvider: string | null;
   apiAvailable: boolean;
@@ -214,6 +214,19 @@ export const SUPPORTED_GAMES: GameConfig[] = [
     apiAvailable: true,
     imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800',
     description: 'Tactical team-based shooter'
+  },
+  
+  // Hero Shooters
+  {
+    id: 'marvelrivals',
+    name: 'Marvel Rivals',
+    category: 'hero_shooter',
+    platforms: ['PC', 'PlayStation', 'Xbox'],
+    apiProvider: 'MarvelRivalsAPI',
+    apiAvailable: true,
+    imageUrl: 'https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?auto=format&fit=crop&w=800',
+    description: 'Team-based hero shooter featuring Marvel characters',
+    apiNotes: 'Community API at marvelrivalsapi.com for player stats, match history, heroes'
   }
 ];
 

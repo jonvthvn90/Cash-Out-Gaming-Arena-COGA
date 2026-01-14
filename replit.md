@@ -15,10 +15,10 @@
 - **Forum**: Community discussion board with categories and threads.
 - **Chat**: Global and room-based chat for matchmaking and socializing.
 - **News Aggregation**: RSS feeds from IGN, PC Gamer, Esports.gg, and Esports Insider.
-- **Live Game Stats**: Real-time match/tournament data for 17 games via PandaScore and Brawl Stars APIs.
+- **Live Game Stats**: Real-time match/tournament data for 18 games via PandaScore, Brawl Stars, and Marvel Rivals APIs.
 - **Competition Rules**: Structured rulebook system for 4 organizers (1v1Me, Players Lounge, Repeat.gg, Checkmate Gaming).
 
-## Supported Games (17 Total)
+## Supported Games (18 Total)
 | Game | API Status | Provider |
 |------|-----------|----------|
 | League of Legends | Available | PandaScore |
@@ -33,6 +33,7 @@
 | Madden NFL | Available | SportsDataIO |
 | NBA 2K | Available | NBA2KAPI |
 | EA FC | Available | FC25 Community API |
+| Marvel Rivals | Available | MarvelRivalsAPI |
 | MLB The Show | Screenshot/Twitch | None |
 | Street Fighter 6 | Screenshot/Twitch | None |
 | Mortal Kombat 1 | Screenshot/Twitch | None |
@@ -57,3 +58,4 @@
 ## API Keys Needed
 - `PANDASCORE_API_KEY`: For esports data (LoL, CS2, Valorant, etc.)
 - `BRAWLSTARS_API_KEY`: For Brawl Stars player stats
+- `MARVELRIVALS_API_KEY`: For Marvel Rivals player stats (optional, from marvelrivalsapi.com)
