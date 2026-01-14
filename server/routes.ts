@@ -1833,7 +1833,8 @@ export async function registerRoutes(
         id: userId,
         balance: profile?.balance || 0,
         username: profile?.username || user.email,
-        stripeCustomerId: profile?.stripeCustomerId
+        stripeCustomerId: profile?.stripeCustomerId,
+        role: profile?.role || 'player'
       });
     } catch (error) {
       console.error("Profile fetch error:", error);
