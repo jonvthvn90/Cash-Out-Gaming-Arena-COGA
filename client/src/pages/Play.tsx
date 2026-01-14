@@ -210,11 +210,11 @@ export default function Play() {
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 {selectedGameForBrowse.apiAvailable ? (
                   <Badge className="bg-green-500/20 text-green-400 border-green-500/50">
-                    API Verified
+                    Auto Stats
                   </Badge>
                 ) : (
-                  <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/50">
-                    Twitch Verified
+                  <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50">
+                    Manual Verify
                   </Badge>
                 )}
                 {selectedGameForBrowse.platforms.map(p => (
@@ -440,8 +440,8 @@ export default function Play() {
                               API
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/50 ml-2">
-                              Twitch
+                            <Badge variant="outline" className="text-xs bg-yellow-500/10 text-yellow-400 border-yellow-500/50 ml-2">
+                              Manual
                             </Badge>
                           )}
                         </div>
@@ -450,8 +450,8 @@ export default function Play() {
                   </SelectContent>
                 </Select>
                 {selectedGame && !selectedGame.apiAvailable && (
-                  <p className="text-xs text-purple-400 mt-1">
-                    This game requires Twitch streaming for match verification
+                  <p className="text-xs text-yellow-400 mt-1">
+                    This game requires manual result submission
                   </p>
                 )}
               </div>
@@ -601,9 +601,9 @@ export default function Play() {
                   </div>
                   <div className="absolute top-2 right-2">
                     {game.apiAvailable ? (
-                      <Badge className="bg-green-500/80 text-white text-xs px-1.5 py-0.5">API</Badge>
+                      <Badge className="bg-green-500/80 text-white text-xs px-1.5 py-0.5">Auto</Badge>
                     ) : (
-                      <Badge className="bg-purple-500/80 text-white text-xs px-1.5 py-0.5">Twitch</Badge>
+                      <Badge className="bg-yellow-500/80 text-white text-xs px-1.5 py-0.5">Manual</Badge>
                     )}
                   </div>
                   <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

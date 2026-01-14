@@ -51,14 +51,13 @@ export const insertLinkedAccountSchema = createInsertSchema(linkedAccounts).omit
 export type LinkedAccount = typeof linkedAccounts.$inferSelect;
 export type InsertLinkedAccount = z.infer<typeof insertLinkedAccountSchema>;
 
-// Gaming platforms configuration
+// Gaming platforms configuration - OAuth login only (like Repeat.gg)
+// Games with API-based stats (no OAuth needed): brawlstars (uses player tag), marvelrivals (uses username)
 export const GAMING_PLATFORMS = [
-  { id: 'steam', name: 'Steam', hasOAuth: true, icon: 'steam', authUrl: '/auth/steam' },
-  { id: 'epic', name: 'Epic Games', hasOAuth: true, icon: 'epic', authUrl: '/auth/epic' },
-  { id: 'psn', name: 'PlayStation Network', hasOAuth: false, icon: 'playstation', authUrl: null },
-  { id: 'xbox', name: 'Xbox Live', hasOAuth: true, icon: 'xbox', authUrl: '/auth/xbox' },
-  { id: 'riot', name: 'Riot Games', hasOAuth: true, icon: 'riot', authUrl: '/auth/riot' },
-  { id: 'activision', name: 'Activision', hasOAuth: false, icon: 'activision', authUrl: null },
+  { id: 'steam', name: 'Steam', hasOAuth: true, icon: 'steam', authUrl: '/auth/steam', games: ['cs2', 'dota2', 'pubg'] },
+  { id: 'epic', name: 'Epic Games', hasOAuth: true, icon: 'epic', authUrl: '/auth/epic', games: ['fortnite', 'rocketleague'] },
+  { id: 'xbox', name: 'Xbox Live', hasOAuth: true, icon: 'xbox', authUrl: '/auth/xbox', games: ['cod', 'warzone', 'madden', 'nba2k', 'eafc', 'battlefield6'] },
+  { id: 'riot', name: 'Riot Games', hasOAuth: true, icon: 'riot', authUrl: '/auth/riot', games: ['lol', 'valorant'] },
 ] as const;
 
 export type GamingPlatform = typeof GAMING_PLATFORMS[number]['id'];
