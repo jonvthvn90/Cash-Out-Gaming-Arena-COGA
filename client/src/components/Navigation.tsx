@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { 
   LogOut, 
   Menu,
-  Wallet
+  Wallet,
+  Shield
 } from "lucide-react";
 import logoImage from "@assets/464060370_525458707008727_3175568798900886758_n_1767642230805.jpg";
 import { useState } from "react";
@@ -23,7 +24,7 @@ export function Navigation() {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
-  const { data: profile } = useQuery<{ balance: number }>({
+  const { data: profile } = useQuery<{ balance: number; role?: string }>({
     queryKey: ['/api/user/profile'],
     enabled: !!user,
   });
@@ -102,6 +103,14 @@ export function Navigation() {
                     <DropdownMenuItem asChild>
                       <Link href="/settings" className="cursor-pointer">Settings</Link>
                     </DropdownMenuItem>
+                    {profile?.role === 'admin' && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin" className="cursor-pointer flex items-center text-primary">
+                          <Shield className="w-4 h-4 mr-2" />
+                          Admin Panel
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={() => logout()} className="text-destructive cursor-pointer">
                       <LogOut className="w-4 h-4 mr-2" />
                       Sign Out
@@ -168,6 +177,16 @@ export function Navigation() {
                             </div>
                           </div>
                         </Link>
+                        {profile?.role === 'admin' && (
+                          <Link 
+                            href="/admin" 
+                            onClick={() => setIsOpen(false)}
+                            className="flex items-center px-4 py-3 rounded-lg text-primary hover:bg-muted/50"
+                          >
+                            <Shield className="w-4 h-4 mr-2" />
+                            Admin Panel
+                          </Link>
+                        )}
                         <Button 
                           variant="ghost" 
                           className="w-full justify-start text-destructive" 
