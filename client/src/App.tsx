@@ -18,6 +18,7 @@ import Blog from "@/pages/Blog";
 import Profile from "@/pages/Profile";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
+import Rules from "@/pages/Rules";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/profile/:id" component={Profile}/>
       <Route path="/settings" component={Settings}/>
       <Route path="/login" component={Login}/>
+      <Route path="/rules" component={Rules}/>
       <Route component={NotFound} />
     </Switch>
   );

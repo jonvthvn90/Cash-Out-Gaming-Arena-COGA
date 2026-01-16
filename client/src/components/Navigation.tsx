@@ -34,6 +34,7 @@ export function Navigation() {
     { href: "/wager", label: "Wager" },
     { href: "/tournaments", label: "Tournaments" },
     { href: "/challenges", label: "Challenges" },
+    { href: "/rules", label: "Rules" },
     { href: "/news", label: "News" },
     { href: "/blog", label: "Blog" },
     { href: "/community", label: "Community" },

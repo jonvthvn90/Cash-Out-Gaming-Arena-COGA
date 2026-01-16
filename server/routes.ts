@@ -578,16 +578,22 @@ export async function registerRoutes(
   app.post("/api/competition-rules/seed", async (req, res) => {
     try {
       const existingRules = await storage.getCompetitionRules();
-      if (existingRules.length > 0) {
-        return res.json({ message: "Rules already seeded", count: existingRules.length });
-      }
+      const existingKeys = new Set(existingRules.map(r => `${r.organizer}-${r.gameId}-${r.format}`));
       
       const seeded = [];
       for (const rule of COMPETITION_RULES) {
-        const created = await storage.createCompetitionRule(rule);
-        seeded.push(created);
+        const key = `${rule.organizer}-${rule.gameId}-${rule.format}`;
+        if (!existingKeys.has(key)) {
+          const created = await storage.createCompetitionRule(rule);
+          seeded.push(created);
+        }
       }
-      res.json({ message: "Competition rules seeded", count: seeded.length });
+      
+      if (seeded.length === 0) {
+        return res.json({ message: "All rules already exist", count: existingRules.length });
+      }
+      
+      res.json({ message: "Competition rules updated", added: seeded.length, total: existingRules.length + seeded.length });
     } catch (error) {
       console.error("Failed to seed rules:", error);
       res.status(500).json({ error: "Failed to seed competition rules" });
