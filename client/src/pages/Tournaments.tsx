@@ -8,8 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Trophy, Clock, Users, DollarSign, Gamepad2, Zap, 
   Crosshair, Swords, Target, Car, Monitor, Calendar, 
-  Play, CheckCircle, Loader2
+  Play, CheckCircle, Loader2, BookOpen
 } from "lucide-react";
+import { GameRulesDialog } from "@/components/GameRulesDialog";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -138,10 +139,22 @@ function TournamentCard({ tournament, onJoin, isJoining }: {
           </div>
         </div>
         
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Min {minPlayers} players</span>
-          <span>|</span>
-          <span>Join by {joinDeadline.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <span>Min {minPlayers} players</span>
+            <span>|</span>
+            <span>Join by {joinDeadline.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+          </div>
+          <GameRulesDialog 
+            gameId={tournament.game?.name?.toLowerCase().replace(/\s+/g, '') || 'unknown'}
+            gameName={tournament.game?.name || 'Unknown Game'}
+            trigger={
+              <Button variant="ghost" size="sm" className="h-6 px-2 gap-1 text-xs" data-testid={`button-rules-tournament-${tournament.id}`}>
+                <BookOpen className="w-3 h-3" />
+                Rules
+              </Button>
+            }
+          />
         </div>
         
         {isStartingSoon && tournament.status === 'upcoming' && (

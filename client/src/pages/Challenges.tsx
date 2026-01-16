@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Target, Trophy, DollarSign, TrendingUp, CheckCircle, Circle, Gamepad2, Award, Zap, Monitor, Smartphone } from "lucide-react";
+import { Target, Trophy, DollarSign, TrendingUp, CheckCircle, Circle, Gamepad2, Award, Zap, Monitor, Smartphone, BookOpen } from "lucide-react";
+import { GameRulesDialog } from "@/components/GameRulesDialog";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import type { Challenge, ChallengeEntry } from "@shared/schema";
@@ -284,7 +285,19 @@ export default function Challenges() {
               <Badge className="bg-green-500/20 text-green-400 border-green-500">Active</Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">{gameConfig?.name || challenge.gameId}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{gameConfig?.name || challenge.gameId}</p>
+            <GameRulesDialog 
+              gameId={challenge.gameId}
+              gameName={gameConfig?.name || challenge.gameId}
+              trigger={
+                <Button variant="ghost" size="sm" className="h-6 px-2 gap-1 text-xs" data-testid={`button-rules-challenge-${challenge.id}`}>
+                  <BookOpen className="w-3 h-3" />
+                  Rules
+                </Button>
+              }
+            />
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">

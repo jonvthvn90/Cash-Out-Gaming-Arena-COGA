@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, Gamepad2, Swords, Radio, ArrowLeft, DollarSign } from "lucide-react";
+import { Plus, Search, Gamepad2, Swords, Radio, ArrowLeft, DollarSign, BookOpen } from "lucide-react";
+import { GameRulesDialog } from "@/components/GameRulesDialog";
 import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
@@ -220,6 +221,16 @@ export default function Play() {
                 {selectedGameForBrowse.platforms.map(p => (
                   <Badge key={p} variant="outline" className="text-xs">{p}</Badge>
                 ))}
+                <GameRulesDialog 
+                  gameId={selectedGameForBrowse.id} 
+                  gameName={selectedGameForBrowse.name}
+                  trigger={
+                    <Button variant="outline" size="sm" className="gap-1.5 ml-1" data-testid={`button-view-rules-${selectedGameForBrowse.id}`}>
+                      <BookOpen className="w-3.5 h-3.5" />
+                      Rules
+                    </Button>
+                  }
+                />
               </div>
             </div>
           </div>
