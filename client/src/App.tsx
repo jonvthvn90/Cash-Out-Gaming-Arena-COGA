@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navigation } from "@/components/Navigation";
 import { ChatBubble } from "@/components/ChatBubble";
 import Home from "@/pages/Home";
-import Play from "@/pages/Play";
 import Wager from "@/pages/Wager";
 import Tournaments from "@/pages/Tournaments";
 import Challenges from "@/pages/Challenges";
@@ -26,7 +25,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home}/>
-      <Route path="/play" component={Play}/>
       <Route path="/wager" component={Wager}/>
       <Route path="/tournaments" component={Tournaments}/>
       <Route path="/challenges" component={Challenges}/>
