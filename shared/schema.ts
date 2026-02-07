@@ -399,6 +399,39 @@ export const insertForumPostSchema = createInsertSchema(forumPosts).omit({ id: t
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, createdAt: true });
 export const insertBetSchema = createInsertSchema(bets).omit({ id: true, createdAt: true, status: true });
 
+// Esports Sites Directory - Repository of competition platforms
+export const esportsSites = pgTable("esports_sites", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  longDescription: text("long_description"),
+  logoUrl: text("logo_url"),
+  websiteUrl: text("website_url").notNull(),
+  referralUrl: text("referral_url"),
+  founded: text("founded"),
+  headquarters: text("headquarters"),
+  totalPrizesPaid: text("total_prizes_paid"),
+  registeredUsers: text("registered_users"),
+  platforms: text("platforms").array(),
+  paymentMethods: text("payment_methods").array(),
+  competitionTypes: text("competition_types").array(),
+  gameIds: text("game_ids").array(),
+  entryFeeRange: text("entry_fee_range"),
+  prizeRange: text("prize_range"),
+  features: jsonb("features"),
+  pros: text("pros").array(),
+  cons: text("cons").array(),
+  rating: integer("rating").default(0),
+  featured: boolean("featured").default(false),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertEsportsSiteSchema = createInsertSchema(esportsSites).omit({ id: true, createdAt: true });
+export type EsportsSite = typeof esportsSites.$inferSelect;
+export type InsertEsportsSite = z.infer<typeof insertEsportsSiteSchema>;
+
 // Types
 export type Game = typeof games.$inferSelect;
 export type Match = typeof matches.$inferSelect;

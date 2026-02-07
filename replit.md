@@ -17,6 +17,7 @@
 - **News Aggregation**: RSS feeds from IGN, PC Gamer, Esports.gg, and Esports Insider.
 - **Live Game Stats**: Real-time match/tournament data for 18 games via PandaScore, Brawl Stars, and Marvel Rivals APIs.
 - **Competition Rules**: Structured rulebook system for 4 organizers (1v1Me, Players Lounge, Repeat.gg, Checkmate Gaming).
+- **Esports Sites Directory**: Repository of competition platforms (GamerSaloon, etc.) with referral links, game listings, and detailed platform info at /compete.
 
 ## Supported Games (18 Total)
 | Game | API Status | Provider |

@@ -13,6 +13,7 @@ import { getStripePublishableKey } from "./stripeClient";
 import { getAggregatedNews, getNewsBySource } from "./newsAggregator";
 import { getSupportedGames, getApiStatus, getUpcomingMatches, getLiveMatches, getGameTournaments, getBrawlStarsPlayer, getNBA2KPlayer, getEAFCPlayer, getMarvelRivalsPlayer, getMarvelRivalsHeroes, getMarvelRivalsMatchHistory } from "./gameStatsService";
 import { COMPETITION_RULES } from "./competitionRulesSeed";
+import { ESPORTS_SITES } from "./esportsSitesSeed";
 import { SUPPORTED_GAMES, getGameById } from "./gameConfig";
 import { startTournamentScheduler } from "./tournamentScheduler";
 import { startNewsScheduler } from "./newsAggregator";
@@ -597,6 +598,42 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to seed rules:", error);
       res.status(500).json({ error: "Failed to seed competition rules" });
+    }
+  });
+
+  // Esports Sites Directory
+  app.get("/api/esports-sites", async (req, res) => {
+    const sites = await storage.getEsportsSites();
+    res.json(sites);
+  });
+
+  app.get("/api/esports-sites/:slug", async (req, res) => {
+    const site = await storage.getEsportsSite(req.params.slug);
+    if (!site) return res.status(404).json({ error: "Site not found" });
+    res.json(site);
+  });
+
+  app.post("/api/esports-sites/seed", async (req, res) => {
+    try {
+      const allSites = await db.select({ slug: schema.esportsSites.slug }).from(schema.esportsSites);
+      const existingSlugs = new Set(allSites.map(s => s.slug));
+      
+      const seeded = [];
+      for (const site of ESPORTS_SITES) {
+        if (!existingSlugs.has(site.slug)) {
+          const created = await storage.createEsportsSite(site);
+          seeded.push(created);
+        }
+      }
+      
+      if (seeded.length === 0) {
+        return res.json({ message: "All sites already exist", count: allSites.length });
+      }
+      
+      res.json({ message: "Esports sites seeded", added: seeded.length, total: allSites.length + seeded.length });
+    } catch (error) {
+      console.error("Failed to seed esports sites:", error);
+      res.status(500).json({ error: "Failed to seed esports sites" });
     }
   });
 

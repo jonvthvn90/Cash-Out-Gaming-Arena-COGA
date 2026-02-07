@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
-  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries, linkedAccounts, matchVerificationRequests,
-  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount, type MatchVerificationRequest, type InsertMatchVerificationRequest,
+  games, matches, tournaments, news, forumCategories, forumThreads, forumPosts, chatRooms, chatMessages, users, tournamentParticipants, bets, usersExtended, competitionRules, transactions, challenges, challengeEntries, linkedAccounts, matchVerificationRequests, esportsSites,
+  type Game, type Match, type Tournament, type News, type ForumCategory, type ForumThread, type ForumPost, type ChatRoom, type ChatMessage, type Bet, type UserExtended, type CompetitionRule, type InsertCompetitionRule, type Transaction, type InsertTransaction, type Challenge, type InsertChallenge, type ChallengeEntry, type InsertChallengeEntry, type LinkedAccount, type InsertLinkedAccount, type MatchVerificationRequest, type InsertMatchVerificationRequest, type EsportsSite, type InsertEsportsSite,
   type InsertMatch, type InsertTournament, type InsertForumThread, type InsertForumPost, type InsertChatMessage, type InsertBet
 } from "@shared/schema";
 import { eq, desc, and, or, sql, count, ne } from "drizzle-orm";
@@ -76,6 +76,12 @@ export interface IStorage {
   getTournamentParticipantCount(tournamentId: number): Promise<number>;
   updateTournamentPrizePool(tournamentId: number, amount: number): Promise<Tournament>;
   getTournamentParticipant(tournamentId: number, userId: string): Promise<{ id: number; tournamentId: number; userId: string; } | undefined>;
+
+  // Esports Sites Directory
+  getEsportsSites(): Promise<EsportsSite[]>;
+  getEsportsSite(slug: string): Promise<EsportsSite | undefined>;
+  createEsportsSite(site: InsertEsportsSite): Promise<EsportsSite>;
+  updateEsportsSite(id: number, data: Partial<InsertEsportsSite>): Promise<EsportsSite>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -621,6 +627,25 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(matchVerificationRequests.id, id))
       .returning();
+    return updated;
+  }
+
+  async getEsportsSites(): Promise<EsportsSite[]> {
+    return db.select().from(esportsSites).where(eq(esportsSites.active, true)).orderBy(desc(esportsSites.featured), esportsSites.name);
+  }
+
+  async getEsportsSite(slug: string): Promise<EsportsSite | undefined> {
+    const [site] = await db.select().from(esportsSites).where(eq(esportsSites.slug, slug));
+    return site;
+  }
+
+  async createEsportsSite(site: InsertEsportsSite): Promise<EsportsSite> {
+    const [created] = await db.insert(esportsSites).values(site).returning();
+    return created;
+  }
+
+  async updateEsportsSite(id: number, data: Partial<InsertEsportsSite>): Promise<EsportsSite> {
+    const [updated] = await db.update(esportsSites).set(data).where(eq(esportsSites.id, id)).returning();
     return updated;
   }
 }
