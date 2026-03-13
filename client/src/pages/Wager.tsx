@@ -4,11 +4,12 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Gamepad2, Trophy, Swords, Radio, ArrowLeft, DollarSign } from "lucide-react";
+import { Search, Gamepad2, Trophy, Swords, Radio, ArrowLeft, DollarSign, ExternalLink, Target, ChevronRight, Gift } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Link } from "wouter";
 
 function getPlayerName(player?: { id: string; firstName?: string; lastName?: string } | null): string {
   if (!player) return "Unknown";
@@ -544,6 +545,42 @@ export default function Wager() {
             </ul>
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+        <Link href="/tournaments" data-testid="link-wager-to-tournaments">
+          <div className="group flex items-center gap-4 p-5 bg-card/50 border border-primary/30 rounded-xl hover:border-primary/60 hover:bg-card/80 transition-all cursor-pointer hover-elevate">
+            <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <Trophy className="w-6 h-6 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-bold">Tournaments</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Repeat.gg free events · GamerSaloon brackets</p>
+              <div className="flex gap-2 mt-2 flex-wrap">
+                <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">Repeat.gg</Badge>
+                <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-xs">GamerSaloon</Badge>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-primary group-hover:translate-x-1 transition-transform flex-shrink-0" />
+          </div>
+        </Link>
+
+        <Link href="/challenges" data-testid="link-wager-to-h2h">
+          <div className="group flex items-center gap-4 p-5 bg-card/50 border border-secondary/30 rounded-xl hover:border-secondary/60 hover:bg-card/80 transition-all cursor-pointer hover-elevate">
+            <div className="w-12 h-12 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0">
+              <Swords className="w-6 h-6 text-secondary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-bold">H2H & Solo Bets</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Head-to-head wagers · Prop bets on Players Lounge</p>
+              <div className="flex gap-2 mt-2 flex-wrap">
+                <Badge className="bg-secondary/20 text-secondary border-secondary/30 text-xs">H2H Matches</Badge>
+                <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">Solo Bets</Badge>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-secondary group-hover:translate-x-1 transition-transform flex-shrink-0" />
+          </div>
+        </Link>
       </div>
 
       <section className="mb-8">

@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Trophy, Clock, Users, ExternalLink, Zap, Star,
-  Target, Gamepad2, Gift, ChevronRight, Flame, DollarSign
+  Target, Gamepad2, Gift, ChevronRight, Flame, DollarSign, Swords
 } from "lucide-react";
+import { Link } from "wouter";
 
 const REPEAT_URL = "https://www.repeat.gg/i/JonBonHova";
 const GAMERSALOON_URL = "https://www.gamersaloon.com/refer/GGeezuz";
@@ -510,6 +511,22 @@ export default function Tournaments() {
           </a>
         </div>
       </div>
+
+      <Link href="/wager" data-testid="link-tournaments-to-wager">
+        <div className="group flex items-center gap-4 p-4 mb-6 bg-card/50 border border-accent/30 rounded-xl hover:border-accent/60 hover:bg-card/80 transition-all cursor-pointer">
+          <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
+            <DollarSign className="w-5 h-5 text-accent" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-white font-bold text-sm">Want to bet on match outcomes?</p>
+            <p className="text-xs text-muted-foreground">Place wagers on live 1v1 matches and tournament winners in the Wager Zone</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-xs text-accent font-semibold hidden sm:block">Wager Zone</span>
+            <ChevronRight className="w-4 h-4 text-accent group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+      </Link>
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div className="flex flex-wrap gap-3">
