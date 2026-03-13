@@ -30,8 +30,6 @@ export function Navigation() {
   });
 
   const allLinks = [
-    { href: "/compete", label: "Compete" },
-    { href: "/wager", label: "Wager" },
     { href: "/tournaments", label: "Tournaments" },
     { href: "/challenges", label: "H2H & Bets" },
     { href: "/rules", label: "Rules" },
