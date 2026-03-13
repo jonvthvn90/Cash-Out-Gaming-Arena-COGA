@@ -33,7 +33,7 @@ export function Navigation() {
     { href: "/compete", label: "Compete" },
     { href: "/wager", label: "Wager" },
     { href: "/tournaments", label: "Tournaments" },
-    { href: "/challenges", label: "Challenges" },
+    { href: "/challenges", label: "H2H & Bets" },
     { href: "/rules", label: "Rules" },
     { href: "/news", label: "News" },
     { href: "/blog", label: "Blog" },
