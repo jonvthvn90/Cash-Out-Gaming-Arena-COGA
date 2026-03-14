@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { 
   LogOut, 
   Menu,
-  Wallet,
   Shield
 } from "lucide-react";
 import logoImage from "@assets/464060370_525458707008727_3175568798900886758_n_1767642230805.jpg";
@@ -24,7 +23,7 @@ export function Navigation() {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
-  const { data: profile } = useQuery<{ balance: number; role?: string }>({
+  const { data: profile } = useQuery<{ role?: string }>({
     queryKey: ['/api/user/profile'],
     enabled: !!user,
   });
@@ -39,7 +38,6 @@ export function Navigation() {
   ];
 
   const isActive = (path: string) => location === path;
-  const balance = profile?.balance ? (profile.balance / 100).toFixed(2) : "0.00";
 
   return (
     <nav className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
@@ -80,12 +78,6 @@ export function Navigation() {
           <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
-                <Link href="/wallet">
-                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-wallet-balance">
-                    <Wallet className="w-4 h-4" />
-                    <span className="font-semibold">${balance}</span>
-                  </Button>
-                </Link>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="flex items-center gap-2 rounded-lg p-1 hover:bg-muted/50 transition-colors" data-testid="button-user-menu">
@@ -131,13 +123,6 @@ export function Navigation() {
 
           {/* Mobile Menu */}
           <div className="flex items-center md:hidden gap-2">
-            {user && (
-              <Link href="/wallet">
-                <Button variant="ghost" size="sm" className="text-xs">
-                  ${balance}
-                </Button>
-              </Link>
-            )}
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" data-testid="button-mobile-menu">

@@ -137,12 +137,6 @@ export default function ProfilePage() {
                     <span>{profile.xp} XP</span>
                   </div>
                 )}
-                {isOwnProfile && (
-                  <div className="flex items-center gap-1">
-                    <DollarSign className="w-4 h-4 text-primary" />
-                    <span>${balanceDollars}</span>
-                  </div>
-                )}
               </div>
             </div>
 

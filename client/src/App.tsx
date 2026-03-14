@@ -11,7 +11,6 @@ import Tournaments from "@/pages/Tournaments";
 import Challenges from "@/pages/Challenges";
 import Community from "@/pages/Community";
 import News from "@/pages/News";
-import Wallet from "@/pages/Wallet";
 import Admin from "@/pages/Admin";
 import Blog from "@/pages/Blog";
 import Profile from "@/pages/Profile";
@@ -31,7 +30,6 @@ function Router() {
       <Route path="/community" component={Community}/>
       <Route path="/news" component={News}/>
       <Route path="/news/:id" component={News}/>
-      <Route path="/wallet" component={Wallet}/>
       <Route path="/admin" component={Admin}/>
       <Route path="/blog" component={Blog}/>
       <Route path="/profile" component={Profile}/>
