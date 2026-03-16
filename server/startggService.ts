@@ -116,10 +116,7 @@ async function fetchEvents(): Promise<void> {
         perPage: 40
         page: 1
         sortBy: "startAt asc"
-        filter: {
-          afterDate: ${now}
-          regionsTypes: []
-        }
+        filter: { afterDate: ${now} }
       }) {
         nodes { ${EVENT_FIELDS} }
       }
