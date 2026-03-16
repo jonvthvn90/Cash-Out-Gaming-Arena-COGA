@@ -22,7 +22,7 @@ export interface AggregatedNewsItem {
 const NEWS_FEEDS = [
   { url: 'http://feeds.ign.com/ign/all', source: 'IGN' },
   { url: 'https://www.pcgamer.com/rss', source: 'PC Gamer' },
-  { url: 'https://esports.gg/news/feed', source: 'Esports.gg' },
+  { url: 'https://esports.gg/feed/', source: 'Esports.gg' },
   { url: 'https://esportsinsider.com/feed', source: 'Esports Insider' },
 ];
 
