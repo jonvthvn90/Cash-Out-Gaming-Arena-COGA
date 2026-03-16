@@ -361,7 +361,7 @@ export default function Challenges() {
             Buff runs in the background while you game. Every match earns you Buff coins redeemable for gift cards, game currency, and PayPal cash.
           </p>
 
-          <a href={BUFF_URL} target="_blank" rel="noopener noreferrer" data-testid="link-buff-banner">
+          <a href={BUFF_GLOBAL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-buff-banner">
             <div className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-primary/20 to-primary/10 border border-primary/40 rounded-xl hover:border-primary/70 transition-colors cursor-pointer group">
               <Gift className="w-5 h-5 text-primary" />
               <div className="text-left">
@@ -425,7 +425,7 @@ export default function Challenges() {
           <p className="text-muted-foreground mb-6 max-w-md mx-auto">
             20 million gamers already earning with Buff. Takes 2 minutes to set up — then just play your games.
           </p>
-          <a href={BUFF_URL} target="_blank" rel="noopener noreferrer" data-testid="link-join-buff-cta">
+          <a href={BUFF_GLOBAL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-join-buff-cta">
             <Button size="lg" className="gap-2 text-base px-8 gradient-btn font-bold">
               <Gift className="w-5 h-5" />Join Buff Free
               <ExternalLink className="w-4 h-4" />
