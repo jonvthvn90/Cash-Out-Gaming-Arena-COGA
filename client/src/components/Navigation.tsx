@@ -32,7 +32,6 @@ export function Navigation() {
     { href: "/tournaments", label: "Tournaments" },
     { href: "/events", label: "Events" },
     { href: "/challenges", label: "H2H & Bets" },
-    { href: "/rules", label: "Rules" },
     { href: "/news", label: "News" },
     { href: "/blog", label: "Blog" },
     { href: "/community", label: "Community" },
