@@ -2256,6 +2256,81 @@ export async function registerRoutes(
     }
   });
 
+  // ── Start.gg Events Proxy ──────────────────────────────────────────────
+  app.get("/api/events/startgg", async (req, res) => {
+    const token = process.env.STARTGG_API_KEY;
+    const game = (req.query.game as string) || "";
+    const perPage = Math.min(Number(req.query.perPage) || 20, 40);
+
+    if (!token) {
+      return res.status(200).json({ events: [], source: "none", message: "No STARTGG_API_KEY configured" });
+    }
+
+    const query = `
+      query TournamentsByGame($perPage: Int, $game: String) {
+        tournaments(query: {
+          perPage: $perPage
+          page: 1
+          sortBy: "startAt asc"
+          filter: {
+            afterDate: ${Math.floor(Date.now() / 1000)}
+            videogameName: $game
+          }
+        }) {
+          nodes {
+            id
+            name
+            slug
+            startAt
+            endAt
+            numAttendees
+            isOnline
+            venueAddress
+            countryCode
+            primaryImage { url }
+            events {
+              id
+              name
+              numEntrants
+              phases { id name }
+            }
+            tournaments { nodes { id } }
+          }
+        }
+      }
+    `;
+
+    try {
+      const resp = await fetch("https://api.start.gg/gql/alpha", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ query, variables: { perPage, game: game || null } }),
+      });
+      const data = await resp.json() as any;
+      const nodes = data?.data?.tournaments?.nodes || [];
+      const events = nodes.map((t: any) => ({
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        url: `https://www.start.gg/${t.slug}`,
+        startAt: t.startAt,
+        endAt: t.endAt,
+        numAttendees: t.numAttendees,
+        isOnline: t.isOnline,
+        venue: t.venueAddress,
+        country: t.countryCode,
+        image: t.primaryImage?.url || null,
+        events: (t.events || []).map((e: any) => ({ id: e.id, name: e.name, entrants: e.numEntrants })),
+      }));
+      res.json({ events, source: "startgg" });
+    } catch (err) {
+      res.status(500).json({ events: [], source: "error", message: String(err) });
+    }
+  });
+
   await seedDatabase();
   
   startTournamentScheduler();

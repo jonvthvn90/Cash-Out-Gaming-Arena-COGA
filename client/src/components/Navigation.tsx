@@ -30,6 +30,7 @@ export function Navigation() {
 
   const allLinks = [
     { href: "/tournaments", label: "Tournaments" },
+    { href: "/events", label: "Events" },
     { href: "/challenges", label: "H2H & Bets" },
     { href: "/rules", label: "Rules" },
     { href: "/news", label: "News" },

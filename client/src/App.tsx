@@ -9,6 +9,7 @@ import Home from "@/pages/Home";
 import Wager from "@/pages/Wager";
 import Tournaments from "@/pages/Tournaments";
 import Challenges from "@/pages/Challenges";
+import Events from "@/pages/Events";
 import Community from "@/pages/Community";
 import News from "@/pages/News";
 import Admin from "@/pages/Admin";
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/" component={Home}/>
       <Route path="/wager" component={Wager}/>
       <Route path="/tournaments" component={Tournaments}/>
+      <Route path="/events" component={Events}/>
       <Route path="/challenges" component={Challenges}/>
       <Route path="/community" component={Community}/>
       <Route path="/news" component={News}/>
