@@ -5,18 +5,45 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   ExternalLink, MapPin, Users, Calendar, Trophy,
-  Wifi, Globe, ChevronRight, Star, Gamepad2, Search, Filter
+  Wifi, Globe, ChevronRight, Star, Gamepad2, Search,
+  Filter, Radio, Clock, History, RefreshCw, AlertCircle
 } from "lucide-react";
 
-const STARTGG_URL = "https://www.start.gg";
 const STARTGG_BROWSE = "https://www.start.gg/tournaments";
+
+// ── Types ─────────────────────────────────────────────────────────────────
+interface StartggEvent {
+  id: number;
+  name: string;
+  slug: string;
+  url: string;
+  startAt: number;
+  endAt: number | null;
+  numAttendees: number;
+  isOnline: boolean;
+  venue: string | null;
+  country: string | null;
+  image: string | null;
+  games: string[];
+  events: { id: number; name: string; entrants: number }[];
+  status: "live" | "upcoming" | "recent";
+}
+
+interface StartggResponse {
+  live: StartggEvent[];
+  upcoming: StartggEvent[];
+  recent: StartggEvent[];
+  source: "startgg" | "none" | "error";
+  fetchedAt: number;
+  stale: boolean;
+  message?: string;
+}
 
 // ── Curated fallback events ───────────────────────────────────────────────
 interface EventItem {
   id: number;
   name: string;
   game: string;
-  genre: string;
   image: string;
   startDate: string;
   endDate: string;
@@ -26,240 +53,247 @@ interface EventItem {
   prize: string | null;
   featured: boolean;
   url: string;
-  events: string[];
+  subEvents: string[];
+  status: "live" | "upcoming" | "recent";
 }
 
-const CURATED_EVENTS: EventItem[] = [
-  {
-    id: 1, name: "Smash Summit 17", game: "Super Smash Bros. Ultimate", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-18", endDate: "2025-04-20", isOnline: false, location: "Los Angeles, CA",
-    entrants: 64, prize: "$10,000", featured: true,
-    url: "https://www.start.gg/tournament/smash-summit-17",
-    events: ["Singles", "Doubles"],
-  },
-  {
-    id: 2, name: "CEO 2025", game: "Street Fighter 6", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-06-20", endDate: "2025-06-22", isOnline: false, location: "Orlando, FL",
-    entrants: 512, prize: "$5,000", featured: true,
-    url: "https://www.start.gg/tournament/ceo-2025",
-    events: ["SF6 Pro", "SF6 Amateur", "Tekken 8", "MK1"],
-  },
-  {
-    id: 3, name: "Weekly Bracket Series — Tekken 8", game: "Tekken 8", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-09", endDate: "2025-04-09", isOnline: true, location: "Online (Global)",
-    entrants: 128, prize: "$250", featured: false,
-    url: "https://www.start.gg/tournament/weekly-bracket-tekken-8",
-    events: ["Tekken 8 Open"],
-  },
-  {
-    id: 4, name: "Evo Japan 2025", game: "Guilty Gear Strive", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1552820728-8b83bb6b2b0c?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-25", endDate: "2025-04-27", isOnline: false, location: "Tokyo, Japan",
-    entrants: 2048, prize: "$25,000", featured: true,
-    url: "https://www.start.gg/tournament/evo-japan-2025",
-    events: ["GGST", "SF6", "Tekken 8", "DNF Duel"],
-  },
-  {
-    id: 5, name: "Genesis 11", game: "Super Smash Bros. Ultimate", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-05-02", endDate: "2025-05-04", isOnline: false, location: "San Jose, CA",
-    entrants: 1500, prize: "$20,000", featured: true,
-    url: "https://www.start.gg/tournament/genesis-11",
-    events: ["SSBU Singles", "SSBU Doubles", "Melee Singles"],
-  },
-  {
-    id: 6, name: "Combo Breaker 2025", game: "Mortal Kombat 1", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-05-23", endDate: "2025-05-25", isOnline: false, location: "Chicago, IL",
-    entrants: 800, prize: "$8,000", featured: false,
-    url: "https://www.start.gg/tournament/combo-breaker-2025",
-    events: ["MK1 Pro", "SF6", "GGST", "UNI2"],
-  },
-  {
-    id: 7, name: "Dragon Ball FighterZ World Tour Finals", game: "Dragon Ball FighterZ", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-12", endDate: "2025-04-13", isOnline: false, location: "Paris, France",
-    entrants: 256, prize: "$30,000", featured: true,
-    url: "https://www.start.gg/tournament/dbfz-world-tour-finals-2025",
-    events: ["DBFZ Open"],
-  },
-  {
-    id: 8, name: "Rocket League Open — Spring Series", game: "Rocket League", genre: "Esports",
-    image: "https://cdn.akamai.steamstatic.com/steam/apps/252950/header.jpg",
-    startDate: "2025-04-15", endDate: "2025-04-15", isOnline: true, location: "Online (NA)",
-    entrants: 64, prize: "$500", featured: false,
-    url: "https://www.start.gg/tournament/rl-spring-open-2025",
-    events: ["3v3 Open", "2v2 Open"],
-  },
-  {
-    id: 9, name: "Pound 2025", game: "Super Smash Bros. Melee", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-05-09", endDate: "2025-05-11", isOnline: false, location: "Washington, D.C.",
-    entrants: 1200, prize: "$15,000", featured: false,
-    url: "https://www.start.gg/tournament/pound-2025",
-    events: ["Melee Singles", "Melee Doubles", "SSBU Singles"],
-  },
-  {
-    id: 10, name: "Valorant Community Cup Spring", game: "Valorant", genre: "Esports",
-    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-19", endDate: "2025-04-19", isOnline: true, location: "Online (EU)",
-    entrants: 32, prize: "$1,000", featured: false,
-    url: "https://www.start.gg/tournament/valorant-community-cup-spring-2025",
-    events: ["5v5 Open"],
-  },
-  {
-    id: 11, name: "Under Night In-Birth II — Online Invitational", game: "Under Night In-Birth II", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-04-26", endDate: "2025-04-26", isOnline: true, location: "Online (Global)",
-    entrants: 96, prize: "$750", featured: false,
-    url: "https://www.start.gg/tournament/uni2-online-invitational-2025",
-    events: ["UNI2 Open"],
-  },
-  {
-    id: 12, name: "EVO 2025 — Las Vegas", game: "Multiple Games", genre: "Fighting",
-    image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80",
-    startDate: "2025-08-01", endDate: "2025-08-03", isOnline: false, location: "Las Vegas, NV",
-    entrants: 10000, prize: "$100,000+", featured: true,
-    url: "https://www.start.gg/tournament/evo-2025",
-    events: ["SF6", "Tekken 8", "GGST", "MK1", "DBFZ", "UNI2", "SSBU"],
-  },
+const CURATED: EventItem[] = [
+  { id: 101, name: "Smash Summit 17", game: "Super Smash Bros. Ultimate", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80", startDate: "2025-04-18", endDate: "2025-04-20", isOnline: false, location: "Los Angeles, CA", entrants: 64, prize: "$10,000", featured: true, url: "https://www.start.gg/tournament/smash-summit-17", subEvents: ["Singles", "Doubles"], status: "upcoming" },
+  { id: 102, name: "CEO 2025", game: "Street Fighter 6", image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80", startDate: "2025-06-20", endDate: "2025-06-22", isOnline: false, location: "Orlando, FL", entrants: 512, prize: "$5,000", featured: true, url: "https://www.start.gg/tournament/ceo-2025", subEvents: ["SF6 Pro", "SF6 Amateur", "Tekken 8", "MK1"], status: "upcoming" },
+  { id: 103, name: "Weekly Bracket — Tekken 8", game: "Tekken 8", image: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=800&q=80", startDate: "2025-04-09", endDate: "2025-04-09", isOnline: true, location: "Online (Global)", entrants: 128, prize: "$250", featured: false, url: "https://www.start.gg/tournament/weekly-bracket-tekken-8", subEvents: ["Tekken 8 Open"], status: "upcoming" },
+  { id: 104, name: "Evo Japan 2025", game: "Guilty Gear Strive", image: "https://images.unsplash.com/photo-1552820728-8b83bb6b2b0c?auto=format&fit=crop&w=800&q=80", startDate: "2025-04-25", endDate: "2025-04-27", isOnline: false, location: "Tokyo, Japan", entrants: 2048, prize: "$25,000", featured: true, url: "https://www.start.gg/tournament/evo-japan-2025", subEvents: ["GGST", "SF6", "Tekken 8"], status: "upcoming" },
+  { id: 105, name: "Genesis 11", game: "Super Smash Bros. Ultimate", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80", startDate: "2025-05-02", endDate: "2025-05-04", isOnline: false, location: "San Jose, CA", entrants: 1500, prize: "$20,000", featured: true, url: "https://www.start.gg/tournament/genesis-11", subEvents: ["SSBU Singles", "SSBU Doubles", "Melee Singles"], status: "upcoming" },
+  { id: 106, name: "Combo Breaker 2025", game: "Mortal Kombat 1", image: "https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=800&q=80", startDate: "2025-05-23", endDate: "2025-05-25", isOnline: false, location: "Chicago, IL", entrants: 800, prize: "$8,000", featured: false, url: "https://www.start.gg/tournament/combo-breaker-2025", subEvents: ["MK1 Pro", "SF6", "GGST"], status: "upcoming" },
+  { id: 107, name: "DBFZ World Tour Finals", game: "Dragon Ball FighterZ", image: "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?auto=format&fit=crop&w=800&q=80", startDate: "2025-04-12", endDate: "2025-04-13", isOnline: false, location: "Paris, France", entrants: 256, prize: "$30,000", featured: true, url: "https://www.start.gg/tournament/dbfz-world-tour-finals-2025", subEvents: ["DBFZ Open"], status: "upcoming" },
+  { id: 108, name: "Rocket League Spring Open", game: "Rocket League", image: "https://cdn.akamai.steamstatic.com/steam/apps/252950/header.jpg", startDate: "2025-04-15", endDate: "2025-04-15", isOnline: true, location: "Online (NA)", entrants: 64, prize: "$500", featured: false, url: "https://www.start.gg/tournament/rl-spring-open-2025", subEvents: ["3v3 Open", "2v2 Open"], status: "upcoming" },
+  { id: 109, name: "EVO 2025", game: "Multiple Games", image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80", startDate: "2025-08-01", endDate: "2025-08-03", isOnline: false, location: "Las Vegas, NV", entrants: 10000, prize: "$100,000+", featured: true, url: "https://www.start.gg/tournament/evo-2025", subEvents: ["SF6", "Tekken 8", "GGST", "MK1", "DBFZ"], status: "upcoming" },
+  { id: 110, name: "Valorant Community Cup Spring", game: "Valorant", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80", startDate: "2025-04-19", endDate: "2025-04-19", isOnline: true, location: "Online (EU)", entrants: 32, prize: "$1,000", featured: false, url: "https://www.start.gg/tournament/valorant-cup-spring-2025", subEvents: ["5v5 Open"], status: "upcoming" },
+  { id: 111, name: "Pound 2025", game: "Super Smash Bros. Melee", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80", startDate: "2025-05-09", endDate: "2025-05-11", isOnline: false, location: "Washington, D.C.", entrants: 1200, prize: "$15,000", featured: false, url: "https://www.start.gg/tournament/pound-2025", subEvents: ["Melee Singles", "Melee Doubles", "SSBU Singles"], status: "upcoming" },
+  { id: 112, name: "Smash Factor 10", game: "Super Smash Bros.", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80", startDate: "2025-03-07", endDate: "2025-03-09", isOnline: false, location: "Guadalajara, Mexico", entrants: 900, prize: "$12,000", featured: false, url: "https://www.start.gg/tournament/smash-factor-10", subEvents: ["SSBU Singles", "SSBU Doubles"], status: "recent" },
 ];
 
-const GAME_FILTERS = [
-  "All Games",
-  "Super Smash Bros.",
-  "Street Fighter 6",
-  "Tekken 8",
-  "Guilty Gear Strive",
-  "Mortal Kombat 1",
-  "Dragon Ball FighterZ",
-  "Valorant",
-  "Rocket League",
-  "Other",
-];
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+// ── Helpers ───────────────────────────────────────────────────────────────
+function fmtDate(unix: number) {
+  return new Date(unix * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+function fmtDateStr(s: string) {
+  return new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+function timeAgo(ts: number) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 2) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  return `${Math.floor(mins / 60)}h ago`;
 }
 
-function dateRange(start: string, end: string) {
-  const s = new Date(start);
-  const e = new Date(end);
-  if (s.toDateString() === e.toDateString()) return formatDate(start);
-  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
-    return `${s.toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${e.getDate()}, ${e.getFullYear()}`;
-  }
-  return `${formatDate(start)} – ${formatDate(end)}`;
-}
-
-function isUpcoming(dateStr: string) {
-  return new Date(dateStr) > new Date();
-}
-
-function EventCard({ ev }: { ev: EventItem }) {
-  const upcoming = isUpcoming(ev.startDate);
+// ── Live Event Card (Start.gg real data) ──────────────────────────────────
+function LiveCard({ ev }: { ev: StartggEvent }) {
   return (
-    <Card className="bg-card/50 border-white/10 overflow-hidden group hover-elevate flex flex-col" data-testid={`card-event-${ev.id}`}>
-      <div className="relative h-36 overflow-hidden flex-shrink-0">
-        <img src={ev.image} alt={ev.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-        <div className="absolute top-2 left-2 flex gap-1.5 flex-wrap">
-          <Badge className="bg-card/80 text-white/80 border-white/20 text-xs backdrop-blur-sm">{ev.genre}</Badge>
-          {ev.isOnline ? (
-            <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs">
-              <Wifi className="w-3 h-3 mr-1" />Online
-            </Badge>
-          ) : (
-            <Badge className="bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs">
-              <MapPin className="w-3 h-3 mr-1" />LAN
-            </Badge>
-          )}
-        </div>
-        {ev.featured && (
-          <div className="absolute top-2 right-2">
-            <Badge className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 text-xs">
-              <Star className="w-3 h-3 mr-1" />Featured
+    <a href={ev.url} target="_blank" rel="noopener noreferrer" data-testid={`card-live-${ev.id}`} className="block">
+      <Card className="bg-card/60 border-red-500/40 overflow-hidden group hover-elevate relative">
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-500 to-orange-400 animate-pulse" />
+        {ev.image && (
+          <div className="relative h-32 overflow-hidden">
+            <img src={ev.image} alt={ev.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
+            <Badge className="absolute top-2 left-2 bg-red-500 text-white border-0 animate-pulse text-xs gap-1">
+              <Radio className="w-3 h-3" />LIVE
             </Badge>
           </div>
         )}
-        <div className="absolute bottom-2 left-3 right-3">
-          <p className="text-white/60 text-xs uppercase tracking-wider truncate">{ev.game}</p>
-          <h3 className="text-white font-bold text-sm leading-tight line-clamp-2">{ev.name}</h3>
-        </div>
-      </div>
-
-      <CardContent className="p-3 flex-1 space-y-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Calendar className="w-3 h-3 flex-shrink-0" />
-          <span>{dateRange(ev.startDate, ev.endDate)}</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {ev.isOnline ? <Globe className="w-3 h-3 flex-shrink-0" /> : <MapPin className="w-3 h-3 flex-shrink-0" />}
-          <span className="truncate">{ev.location}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Users className="w-3 h-3" />
-            <span>{ev.entrants.toLocaleString()} entrants</span>
+        {!ev.image && (
+          <div className="h-12 flex items-center px-3 gap-2">
+            <Badge className="bg-red-500 text-white border-0 animate-pulse text-xs gap-1">
+              <Radio className="w-3 h-3" />LIVE
+            </Badge>
           </div>
-          {ev.prize && (
-            <div className="flex items-center gap-1 text-xs font-bold text-primary">
-              <Trophy className="w-3 h-3" />
-              {ev.prize}
+        )}
+        <CardContent className="p-3 space-y-1.5">
+          <h3 className="text-white font-bold text-sm line-clamp-2 leading-tight">{ev.name}</h3>
+          {ev.games.length > 0 && <p className="text-xs text-muted-foreground">{ev.games.slice(0, 2).join(", ")}</p>}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              {ev.isOnline ? <Wifi className="w-3 h-3" /> : <MapPin className="w-3 h-3" />}
+              {ev.isOnline ? "Online" : (ev.country || ev.venue?.split(",").pop()?.trim() || "LAN")}
+            </span>
+            <span className="flex items-center gap-1 text-primary font-medium">
+              <Users className="w-3 h-3" />{ev.numAttendees?.toLocaleString() || "—"}
+            </span>
+          </div>
+          {ev.events.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {ev.events.slice(0, 3).map(e => (
+                <span key={e.id} className="text-xs bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-white/60">{e.name}</span>
+              ))}
+              {ev.events.length > 3 && <span className="text-xs text-white/30">+{ev.events.length - 3}</span>}
             </div>
           )}
-        </div>
-        {ev.events.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {ev.events.slice(0, 3).map(e => (
-              <span key={e} className="text-xs bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-white/60">{e}</span>
-            ))}
-            {ev.events.length > 3 && (
-              <span className="text-xs bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-white/40">+{ev.events.length - 3}</span>
-            )}
-          </div>
-        )}
-      </CardContent>
-
-      <CardFooter className="p-3 pt-0">
-        <a href={ev.url} target="_blank" rel="noopener noreferrer" className="w-full" data-testid={`link-event-${ev.id}`}>
-          <Button className="w-full gap-2 h-8 text-sm" variant={upcoming ? "default" : "outline"}>
-            {upcoming ? "Register Now" : "View Results"}
-            <ExternalLink className="w-3 h-3 ml-auto opacity-60" />
+        </CardContent>
+        <CardFooter className="p-3 pt-0">
+          <Button size="sm" className="w-full gap-1 h-7 text-xs bg-red-500 hover:bg-red-600 border-0">
+            Watch Live <ExternalLink className="w-3 h-3" />
           </Button>
-        </a>
-      </CardFooter>
-    </Card>
+        </CardFooter>
+      </Card>
+    </a>
   );
 }
 
+// ── Upcoming Event Card (Start.gg real data) ──────────────────────────────
+function UpcomingCard({ ev }: { ev: StartggEvent }) {
+  return (
+    <a href={ev.url} target="_blank" rel="noopener noreferrer" data-testid={`card-upcoming-${ev.id}`} className="block">
+      <Card className="bg-card/50 border-white/10 overflow-hidden group hover-elevate flex flex-col">
+        {ev.image && (
+          <div className="relative h-32 overflow-hidden flex-shrink-0">
+            <img src={ev.image} alt={ev.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
+            <div className="absolute bottom-2 left-2.5 right-2.5">
+              <p className="text-white/60 text-xs truncate">{ev.games.slice(0, 2).join(", ")}</p>
+              <h3 className="text-white font-bold text-sm leading-tight line-clamp-2">{ev.name}</h3>
+            </div>
+          </div>
+        )}
+        {!ev.image && (
+          <CardContent className="p-3 pb-1">
+            <p className="text-white/60 text-xs">{ev.games.slice(0, 2).join(", ")}</p>
+            <h3 className="text-white font-bold text-sm leading-tight">{ev.name}</h3>
+          </CardContent>
+        )}
+        <CardContent className="p-3 flex-1 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Calendar className="w-3 h-3 flex-shrink-0" />{fmtDate(ev.startAt)}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {ev.isOnline ? <Wifi className="w-3 h-3 flex-shrink-0" /> : <MapPin className="w-3 h-3 flex-shrink-0" />}
+            <span className="truncate">{ev.isOnline ? "Online" : (ev.venue || ev.country || "LAN")}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Users className="w-3 h-3" />{ev.numAttendees?.toLocaleString() || "—"} registered
+          </div>
+          {ev.events.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {ev.events.slice(0, 3).map(e => (
+                <span key={e.id} className="text-xs bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-white/60">{e.name}</span>
+              ))}
+              {ev.events.length > 3 && <span className="text-xs text-white/30">+{ev.events.length - 3}</span>}
+            </div>
+          )}
+        </CardContent>
+        <CardFooter className="p-3 pt-0">
+          <Button size="sm" variant="outline" className="w-full gap-1 h-7 text-xs border-primary/40 text-primary hover:bg-primary/10">
+            Register <ExternalLink className="w-3 h-3" />
+          </Button>
+        </CardFooter>
+      </Card>
+    </a>
+  );
+}
+
+// ── Curated Fallback Card ─────────────────────────────────────────────────
+function CuratedCard({ ev }: { ev: EventItem }) {
+  return (
+    <a href={ev.url} target="_blank" rel="noopener noreferrer" data-testid={`card-curated-${ev.id}`} className="block">
+      <Card className="bg-card/50 border-white/10 overflow-hidden group hover-elevate flex flex-col">
+        <div className="relative h-32 overflow-hidden flex-shrink-0">
+          <img src={ev.image} alt={ev.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
+          <div className="absolute top-2 left-2 flex gap-1">
+            {ev.isOnline
+              ? <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs"><Wifi className="w-3 h-3 mr-1" />Online</Badge>
+              : <Badge className="bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs"><MapPin className="w-3 h-3 mr-1" />LAN</Badge>}
+            {ev.featured && <Badge className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 text-xs"><Star className="w-3 h-3 mr-1" />Featured</Badge>}
+          </div>
+          <div className="absolute bottom-2 left-2.5 right-2.5">
+            <p className="text-white/60 text-xs truncate">{ev.game}</p>
+            <h3 className="text-white font-bold text-sm leading-tight line-clamp-2">{ev.name}</h3>
+          </div>
+        </div>
+        <CardContent className="p-3 flex-1 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Calendar className="w-3 h-3" />{fmtDateStr(ev.startDate)}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Globe className="w-3 h-3 flex-shrink-0" /><span className="truncate">{ev.location}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground"><Users className="w-3 h-3" />{ev.entrants.toLocaleString()}</span>
+            {ev.prize && <span className="flex items-center gap-1 text-xs font-bold text-primary"><Trophy className="w-3 h-3" />{ev.prize}</span>}
+          </div>
+          {ev.subEvents.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {ev.subEvents.slice(0, 3).map(e => (
+                <span key={e} className="text-xs bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-white/60">{e}</span>
+              ))}
+              {ev.subEvents.length > 3 && <span className="text-xs text-white/30">+{ev.subEvents.length - 3}</span>}
+            </div>
+          )}
+        </CardContent>
+        <CardFooter className="p-3 pt-0">
+          <Button size="sm" variant="outline" className="w-full gap-1 h-7 text-xs border-primary/40 text-primary hover:bg-primary/10">
+            View on Start.gg <ExternalLink className="w-3 h-3" />
+          </Button>
+        </CardFooter>
+      </Card>
+    </a>
+  );
+}
+
+// ── Section Header ────────────────────────────────────────────────────────
+function SectionHeader({ icon: Icon, label, count, color }: { icon: any; label: string; count: number; color: string }) {
+  return (
+    <div className="flex items-center gap-2.5 mb-4">
+      <Icon className={`w-5 h-5 ${color}`} />
+      <h2 className="text-xl font-bold text-white">{label}</h2>
+      <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">{count}</Badge>
+    </div>
+  );
+}
+
+// ── Main Page ─────────────────────────────────────────────────────────────
 export default function Events() {
-  const [gameFilter, setGameFilter] = useState("All Games");
   const [search, setSearch] = useState("");
-  const [showOnlineOnly, setShowOnlineOnly] = useState(false);
+  const [onlineOnly, setOnlineOnly] = useState(false);
 
-  const { data: apiData } = useQuery<{ events: any[]; source: string }>({
+  const { data, isLoading } = useQuery<StartggResponse>({
     queryKey: ["/api/events/startgg"],
+    refetchInterval: 5 * 60 * 1000,
   });
 
-  const hasLiveData = apiData?.source === "startgg" && apiData.events.length > 0;
+  const hasLive = data?.source === "startgg" && (data.live?.length ?? 0) > 0;
+  const hasUpcoming = data?.source === "startgg" && (data.upcoming?.length ?? 0) > 0;
+  const hasReal = data?.source === "startgg";
 
-  const filtered = CURATED_EVENTS.filter(ev => {
-    if (showOnlineOnly && !ev.isOnline) return false;
-    if (search && !ev.name.toLowerCase().includes(search.toLowerCase()) && !ev.game.toLowerCase().includes(search.toLowerCase())) return false;
-    if (gameFilter === "All Games") return true;
-    if (gameFilter === "Super Smash Bros.") return ev.game.includes("Smash");
-    if (gameFilter === "Other") return !["Street Fighter 6","Tekken 8","Guilty Gear Strive","Mortal Kombat 1","Dragon Ball FighterZ","Valorant","Rocket League"].some(g => ev.game.includes(g)) && !ev.game.includes("Smash");
-    return ev.game.includes(gameFilter);
-  });
+  function filterReal(list: StartggEvent[]) {
+    return list.filter(ev => {
+      if (onlineOnly && !ev.isOnline) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return ev.name.toLowerCase().includes(q) || ev.games.some(g => g.toLowerCase().includes(q));
+      }
+      return true;
+    });
+  }
+  function filterCurated(list: EventItem[]) {
+    return list.filter(ev => {
+      if (onlineOnly && !ev.isOnline) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return ev.name.toLowerCase().includes(q) || ev.game.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }
 
-  const featured = filtered.filter(ev => ev.featured);
-  const rest = filtered.filter(ev => !ev.featured);
-  const upcomingCount = CURATED_EVENTS.filter(ev => isUpcoming(ev.startDate)).length;
+  const live = filterReal(data?.live ?? []);
+  const upcoming = filterReal(data?.upcoming ?? []);
+  const recent = filterReal(data?.recent ?? []);
+  const curated = filterCurated(CURATED);
+
+  const totalCount = hasReal
+    ? (data!.live?.length ?? 0) + (data!.upcoming?.length ?? 0) + (data!.recent?.length ?? 0)
+    : curated.length;
 
   return (
     <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -273,7 +307,7 @@ export default function Events() {
           Esports <span className="gradient-text">Events</span>
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
-          Upcoming tournaments and events from across the competitive gaming world — powered by Start.gg.
+          Live, upcoming, and recent tournaments from the competitive gaming world — pulled directly from Start.gg.
         </p>
 
         <a href={STARTGG_BROWSE} target="_blank" rel="noopener noreferrer" data-testid="link-startgg-banner">
@@ -288,108 +322,117 @@ export default function Events() {
         </a>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: "Upcoming Events", value: upcomingCount, color: "text-primary" },
-          { label: "Featured", value: CURATED_EVENTS.filter(e => e.featured).length, color: "text-yellow-400" },
-          { label: "Online Events", value: CURATED_EVENTS.filter(e => e.isOnline).length, color: "text-blue-400" },
-          { label: "LAN Events", value: CURATED_EVENTS.filter(e => !e.isOnline).length, color: "text-orange-400" },
-        ].map(s => (
-          <div key={s.label} className="bg-card/40 border border-white/10 rounded-xl p-4 text-center">
-            <p className={`text-3xl font-black ${s.color}`}>{s.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{s.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search events or games..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm bg-card border border-white/10 rounded-lg text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
-            data-testid="input-event-search"
-          />
+      {/* Status bar */}
+      <div className="flex items-center justify-between mb-6 px-1">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {isLoading ? (
+            <><RefreshCw className="w-3.5 h-3.5 animate-spin" />Fetching from Start.gg…</>
+          ) : hasReal ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-primary inline-block" />
+              Live data · {totalCount} events · updated {timeAgo(data!.fetchedAt)}
+              {data!.stale && <span className="text-yellow-400 ml-1">(refreshing…)</span>}
+            </>
+          ) : data?.source === "error" ? (
+            <><AlertCircle className="w-3.5 h-3.5 text-red-400" /><span className="text-red-400">Start.gg unavailable — showing curated events</span></>
+          ) : (
+            <><AlertCircle className="w-3.5 h-3.5 text-yellow-400" /><span className="text-yellow-400">Connect STARTGG_API_KEY to show live data</span> · Showing curated events</>
+          )}
         </div>
-        <button
-          onClick={() => setShowOnlineOnly(!showOnlineOnly)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${showOnlineOnly ? "bg-blue-500/20 border-blue-500/40 text-blue-400" : "bg-card/40 border-white/10 text-muted-foreground hover:text-white"}`}
-          data-testid="filter-online-only"
-        >
-          <Wifi className="w-4 h-4" />Online Only
-        </button>
-        <a href={STARTGG_BROWSE} target="_blank" rel="noopener noreferrer" data-testid="link-browse-startgg">
-          <Button variant="outline" className="gap-2 border-primary/40 text-primary hover:bg-primary/10 w-full sm:w-auto">
-            <Filter className="w-4 h-4" />Browse All on Start.gg
-            <ExternalLink className="w-3 h-3" />
-          </Button>
-        </a>
-      </div>
 
-      {/* Game Filter Pills */}
-      <div className="flex flex-wrap gap-2 mb-8">
-        {GAME_FILTERS.map(g => (
+        <div className="flex items-center gap-2">
           <button
-            key={g}
-            onClick={() => setGameFilter(g)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${gameFilter === g ? "bg-primary/20 text-primary border-primary/40" : "bg-card/40 text-muted-foreground border-white/10 hover:border-white/30 hover:text-white"}`}
-            data-testid={`filter-game-${g.toLowerCase().replace(/ /g, '-')}`}
+            onClick={() => setOnlineOnly(!onlineOnly)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${onlineOnly ? "bg-blue-500/20 border-blue-500/40 text-blue-400" : "bg-card/40 border-white/10 text-muted-foreground hover:text-white"}`}
+            data-testid="filter-online-only"
           >
-            {g}
+            <Wifi className="w-3 h-3" />Online Only
           </button>
-        ))}
+        </div>
       </div>
 
-      {/* Featured Events */}
-      {featured.length > 0 && (
-        <div className="mb-10">
-          <div className="flex items-center gap-2 mb-4">
-            <Star className="w-5 h-5 text-yellow-400" />
-            <h2 className="text-xl font-bold text-white">Featured Events</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {featured.map(ev => <EventCard key={ev.id} ev={ev} />)}
-          </div>
-        </div>
-      )}
+      {/* Search */}
+      <div className="relative mb-8">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="Search tournaments or games…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-full pl-9 pr-4 py-2.5 text-sm bg-card border border-white/10 rounded-lg text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+          data-testid="input-event-search"
+        />
+      </div>
 
-      {/* All / Rest Events */}
-      {rest.length > 0 && (
-        <div className="mb-10">
-          <div className="flex items-center gap-2 mb-4">
-            <Calendar className="w-5 h-5 text-primary" />
-            <h2 className="text-xl font-bold text-white">
-              {featured.length > 0 ? "More Events" : "All Events"}
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {rest.map(ev => <EventCard key={ev.id} ev={ev} />)}
-          </div>
-        </div>
-      )}
+      {/* ── Real Start.gg Data ── */}
+      {hasReal ? (
+        <>
+          {/* LIVE */}
+          {live.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader icon={Radio} label="Happening Now" count={live.length} color="text-red-400" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {live.map(ev => <LiveCard key={ev.id} ev={ev} />)}
+              </div>
+            </section>
+          )}
 
-      {filtered.length === 0 && (
-        <div className="text-center py-20 text-muted-foreground">
-          <Trophy className="w-12 h-12 mx-auto mb-4 opacity-30" />
-          <p className="text-lg font-semibold text-white mb-1">No events found</p>
-          <p className="text-sm mb-4">Try adjusting your filters or search term</p>
-          <a href={STARTGG_BROWSE} target="_blank" rel="noopener noreferrer">
-            <Button className="gap-2">Browse All on Start.gg <ExternalLink className="w-4 h-4" /></Button>
-          </a>
-        </div>
+          {/* UPCOMING */}
+          {upcoming.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader icon={Clock} label="Upcoming" count={upcoming.length} color="text-primary" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {upcoming.map(ev => <UpcomingCard key={ev.id} ev={ev} />)}
+              </div>
+            </section>
+          )}
+
+          {/* RECENT */}
+          {recent.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader icon={History} label="Recently Completed" count={recent.length} color="text-muted-foreground" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {recent.map(ev => <UpcomingCard key={ev.id} ev={ev} />)}
+              </div>
+            </section>
+          )}
+
+          {live.length === 0 && upcoming.length === 0 && recent.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+              <Trophy className="w-12 h-12 mx-auto mb-4 opacity-30" />
+              <p className="text-lg font-semibold text-white mb-1">No events match your filters</p>
+              <p className="text-sm">Try removing filters or search terms</p>
+            </div>
+          )}
+        </>
+      ) : (
+        /* ── Curated Fallback ── */
+        <>
+          {curated.filter(e => e.status === "upcoming").length > 0 && (
+            <section className="mb-10">
+              <SectionHeader icon={Clock} label="Upcoming" count={curated.filter(e => e.status === "upcoming").length} color="text-primary" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {curated.filter(e => e.status === "upcoming").map(ev => <CuratedCard key={ev.id} ev={ev} />)}
+              </div>
+            </section>
+          )}
+          {curated.filter(e => e.status === "recent").length > 0 && (
+            <section className="mb-10">
+              <SectionHeader icon={History} label="Recently Completed" count={curated.filter(e => e.status === "recent").length} color="text-muted-foreground" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {curated.filter(e => e.status === "recent").map(ev => <CuratedCard key={ev.id} ev={ev} />)}
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {/* CTA */}
-      <div className="mt-6 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/30 rounded-xl p-8 text-center">
+      <div className="mt-4 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/30 rounded-xl p-8 text-center">
         <Gamepad2 className="w-10 h-10 text-primary mx-auto mb-4" />
-        <h2 className="text-2xl font-black text-white mb-2">Find Your Tournament on Start.gg</h2>
+        <h2 className="text-2xl font-black text-white mb-2">Find Your Next Tournament</h2>
         <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-          Thousands of events across every game and region. Register, track brackets, and connect with the competitive community.
+          Browse thousands of events across every game and region on Start.gg — register, track brackets, and compete.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <a href={STARTGG_BROWSE} target="_blank" rel="noopener noreferrer" data-testid="link-cta-browse">
