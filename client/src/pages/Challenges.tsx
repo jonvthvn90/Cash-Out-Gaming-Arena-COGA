@@ -9,7 +9,9 @@ import {
   Star, Gift, Gamepad2, Trophy, Coins
 } from "lucide-react";
 
-const BUFF_URL = "https://www.bf3jdsk2d.com/91DGTLN/51GJL6/";
+const BUFF_GLOBAL_URL = "https://www.bf3jdsk2d.com/91DGTLN/51GJL6/";
+const BUFF_IOS_URL    = "https://www.bf3jdsk2d.com/91DGTLN/ZQMP5/";
+const BUFF_ANDROID_URL = "https://www.bf3jdsk2d.com/91DGTLN/DFR318/";
 const PL_URL = "https://playerslounge.com/h2h?r=GGeezuz";
 
 // ─── BUFF GAMES ────────────────────────────────────────────────────────────
@@ -47,6 +49,7 @@ const BUFF_GAMES: BuffGame[] = [
 ];
 
 function BuffGameCard({ g }: { g: BuffGame }) {
+  const isMobileOnly = g.platform === "Mobile";
   return (
     <Card className="bg-card/50 border-white/10 overflow-hidden group hover-elevate flex flex-col" data-testid={`card-buff-game-${g.id}`}>
       <div className="relative h-28 overflow-hidden flex-shrink-0">
@@ -73,12 +76,29 @@ function BuffGameCard({ g }: { g: BuffGame }) {
         <p className="text-xs text-muted-foreground mt-2 text-center">Play normally · Earn passively</p>
       </CardContent>
       <CardFooter className="p-3 pt-0">
-        <a href={BUFF_URL} target="_blank" rel="noopener noreferrer" className="w-full" data-testid={`link-buff-game-${g.id}`}>
-          <Button className="w-full gap-2 h-8 text-sm gradient-btn">
-            <Gift className="w-3 h-3" />Start Earning
-            <ExternalLink className="w-3 h-3 ml-auto opacity-60" />
-          </Button>
-        </a>
+        {isMobileOnly ? (
+          <div className="flex gap-1.5 w-full">
+            <a href={BUFF_IOS_URL} target="_blank" rel="noopener noreferrer" className="flex-1" data-testid={`link-buff-ios-${g.id}`}>
+              <Button className="w-full gap-1 h-8 text-xs gradient-btn">
+                <Gift className="w-3 h-3" />iOS
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </Button>
+            </a>
+            <a href={BUFF_ANDROID_URL} target="_blank" rel="noopener noreferrer" className="flex-1" data-testid={`link-buff-android-${g.id}`}>
+              <Button variant="outline" className="w-full gap-1 h-8 text-xs border-primary/40 text-primary hover:bg-primary/10">
+                <Gift className="w-3 h-3" />Android
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </Button>
+            </a>
+          </div>
+        ) : (
+          <a href={BUFF_GLOBAL_URL} target="_blank" rel="noopener noreferrer" className="w-full" data-testid={`link-buff-game-${g.id}`}>
+            <Button className="w-full gap-2 h-8 text-sm gradient-btn">
+              <Gift className="w-3 h-3" />Start Earning
+              <ExternalLink className="w-3 h-3 ml-auto opacity-60" />
+            </Button>
+          </a>
+        )}
       </CardFooter>
     </Card>
   );
