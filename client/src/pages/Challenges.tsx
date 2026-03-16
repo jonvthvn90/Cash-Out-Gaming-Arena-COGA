@@ -247,15 +247,93 @@ export default function Challenges() {
   return (
     <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16">
 
+      {/* ── PLAYERS LOUNGE SECTION ── */}
+      <section>
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center p-3 bg-secondary/20 rounded-full mb-5 ring-1 ring-secondary/50">
+            <Swords className="w-8 h-8 text-secondary" />
+          </div>
+          <h1 className="text-4xl sm:text-5xl font-display font-black text-white mb-3 uppercase tracking-tight">
+            H2H &amp; Solo Bets
+          </h1>
+          <p className="text-muted-foreground max-w-xl mx-auto mb-5">
+            Head-to-head wagers and solo prop bets — powered by Players Lounge.
+          </p>
+          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-players-lounge-banner">
+            <div className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-secondary/20 to-primary/10 border border-secondary/40 rounded-xl hover:border-secondary/70 transition-colors cursor-pointer group">
+              <Swords className="w-5 h-5 text-secondary" />
+              <div className="text-left">
+                <p className="text-white font-semibold text-sm">Powered by Players Lounge</p>
+                <p className="text-xs text-muted-foreground">ELO-matched wagers · Instant payouts · No rake on wins</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-secondary group-hover:translate-x-1 transition-transform" />
+            </div>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: "Open Now", value: MATCHES.filter(m => m.status === "open").length, icon: Zap, color: "text-green-400" },
+            { label: "H2H Matches", value: h2hCount, icon: Swords, color: "text-secondary" },
+            { label: "Solo Bets", value: soloCount, icon: Target, color: "text-primary" },
+            { label: "Max Payout", value: "$45", icon: TrendingUp, color: "text-yellow-400" },
+          ].map(stat => (
+            <div key={stat.label} className="bg-card/40 border border-white/10 rounded-xl p-4 text-center">
+              <stat.icon className={`w-5 h-5 mx-auto mb-2 ${stat.color}`} />
+              <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
+              <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <Tabs value={plTab} onValueChange={(v) => setPlTab(v as any)}>
+            <TabsList className="bg-card border border-white/10">
+              <TabsTrigger value="all" data-testid="tab-all">All ({MATCHES.length})</TabsTrigger>
+              <TabsTrigger value="h2h" data-testid="tab-h2h"><Swords className="w-3 h-3 mr-1.5" />H2H ({h2hCount})</TabsTrigger>
+              <TabsTrigger value="solo" data-testid="tab-solo"><Target className="w-3 h-3 mr-1.5" />Solo Bets ({soloCount})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-view-all-pl">
+            <Button variant="outline" className="gap-2 border-secondary/40 text-secondary hover:bg-secondary/10">
+              View All on Players Lounge<ExternalLink className="w-4 h-4" />
+            </Button>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredPL.map(m => <MatchCard key={m.id} m={m} />)}
+        </div>
+
+        <div className="mt-8 bg-gradient-to-r from-secondary/10 to-primary/10 border border-secondary/30 rounded-xl p-8 text-center">
+          <Swords className="w-10 h-10 text-secondary mx-auto mb-4" />
+          <h2 className="text-2xl font-black text-white mb-2">Ready to Wager?</h2>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">ELO-matched opponents, instant payouts, no rake on your winnings.</p>
+          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-join-pl-cta">
+            <Button size="lg" className="gap-2 text-base px-8 bg-secondary hover:bg-secondary/90 text-black font-bold">
+              <Swords className="w-5 h-5" />Join Players Lounge Free<ExternalLink className="w-4 h-4" />
+            </Button>
+          </a>
+        </div>
+      </section>
+
+      {/* ── DIVIDER ── */}
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/10" /></div>
+        <div className="relative flex justify-center">
+          <span className="bg-background px-4 text-xs text-muted-foreground uppercase tracking-widest">Also on Cash Out Gaming Arena</span>
+        </div>
+      </div>
+
       {/* ── BUFF SECTION ── */}
       <section>
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center p-3 bg-primary/20 rounded-full mb-5 ring-1 ring-primary/50">
             <Coins className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-4xl sm:text-5xl font-display font-black text-white mb-3 uppercase tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-display font-black text-white mb-3 uppercase tracking-tight">
             Buff <span className="gradient-text">Challenges</span>
-          </h1>
+          </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-2">
             Win credits towards cash and in-game rewards — just plug in and play your own way. No pressure, no competition required.
           </p>
@@ -331,84 +409,6 @@ export default function Challenges() {
             <Button size="lg" className="gap-2 text-base px-8 gradient-btn font-bold">
               <Gift className="w-5 h-5" />Join Buff Free
               <ExternalLink className="w-4 h-4" />
-            </Button>
-          </a>
-        </div>
-      </section>
-
-      {/* ── DIVIDER ── */}
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/10" /></div>
-        <div className="relative flex justify-center">
-          <span className="bg-background px-4 text-xs text-muted-foreground uppercase tracking-widest">Also on Cash Out Gaming Arena</span>
-        </div>
-      </div>
-
-      {/* ── PLAYERS LOUNGE SECTION ── */}
-      <section>
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-3 bg-secondary/20 rounded-full mb-5 ring-1 ring-secondary/50">
-            <Swords className="w-8 h-8 text-secondary" />
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-display font-black text-white mb-3 uppercase tracking-tight">
-            H2H &amp; Solo Bets
-          </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-5">
-            Head-to-head wagers and solo prop bets — powered by Players Lounge.
-          </p>
-          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-players-lounge-banner">
-            <div className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-secondary/20 to-primary/10 border border-secondary/40 rounded-xl hover:border-secondary/70 transition-colors cursor-pointer group">
-              <Swords className="w-5 h-5 text-secondary" />
-              <div className="text-left">
-                <p className="text-white font-semibold text-sm">Powered by Players Lounge</p>
-                <p className="text-xs text-muted-foreground">ELO-matched wagers · Instant payouts · No rake on wins</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-secondary group-hover:translate-x-1 transition-transform" />
-            </div>
-          </a>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          {[
-            { label: "Open Now", value: MATCHES.filter(m => m.status === "open").length, icon: Zap, color: "text-green-400" },
-            { label: "H2H Matches", value: h2hCount, icon: Swords, color: "text-secondary" },
-            { label: "Solo Bets", value: soloCount, icon: Target, color: "text-primary" },
-            { label: "Max Payout", value: "$45", icon: TrendingUp, color: "text-yellow-400" },
-          ].map(stat => (
-            <div key={stat.label} className="bg-card/40 border border-white/10 rounded-xl p-4 text-center">
-              <stat.icon className={`w-5 h-5 mx-auto mb-2 ${stat.color}`} />
-              <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
-              <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <Tabs value={plTab} onValueChange={(v) => setPlTab(v as any)}>
-            <TabsList className="bg-card border border-white/10">
-              <TabsTrigger value="all" data-testid="tab-all">All ({MATCHES.length})</TabsTrigger>
-              <TabsTrigger value="h2h" data-testid="tab-h2h"><Swords className="w-3 h-3 mr-1.5" />H2H ({h2hCount})</TabsTrigger>
-              <TabsTrigger value="solo" data-testid="tab-solo"><Target className="w-3 h-3 mr-1.5" />Solo Bets ({soloCount})</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-view-all-pl">
-            <Button variant="outline" className="gap-2 border-secondary/40 text-secondary hover:bg-secondary/10">
-              View All on Players Lounge<ExternalLink className="w-4 h-4" />
-            </Button>
-          </a>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredPL.map(m => <MatchCard key={m.id} m={m} />)}
-        </div>
-
-        <div className="mt-8 bg-gradient-to-r from-secondary/10 to-primary/10 border border-secondary/30 rounded-xl p-8 text-center">
-          <Swords className="w-10 h-10 text-secondary mx-auto mb-4" />
-          <h2 className="text-2xl font-black text-white mb-2">Ready to Wager?</h2>
-          <p className="text-muted-foreground mb-6 max-w-md mx-auto">ELO-matched opponents, instant payouts, no rake on your winnings.</p>
-          <a href={PL_URL} target="_blank" rel="noopener noreferrer" data-testid="link-join-pl-cta">
-            <Button size="lg" className="gap-2 text-base px-8 bg-secondary hover:bg-secondary/90 text-black font-bold">
-              <Swords className="w-5 h-5" />Join Players Lounge Free<ExternalLink className="w-4 h-4" />
             </Button>
           </a>
         </div>
