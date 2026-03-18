@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "la1Ksnhz5s9GwTvKWjQZX"
+uri = "file://cash-out-gaming-arena.tar.gz"
+type = "unspecified"
+title = "Cash Out Gaming Arena — Source Code"
